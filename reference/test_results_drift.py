@@ -295,6 +295,95 @@ def policy_cases() -> list[str]:
     return problems
 
 
+def determinacy_cases() -> list[str]:
+    """A coordinate the goldens themselves call undetermined is not drift.
+
+    The point of these is the pair: the suppression has to happen AND it has to stay
+    narrow. A filter wide enough to swallow `optimize.objective` would turn the whole
+    weekly run green and silent, which is the exact failure this file exists to catch.
+
+    Modelled on the 2026-11-30 run: 338 differences across three networks with pinned
+    and latest BOTH at pypsa 1.4.0, every one of them on a series or statistic key the
+    pinned goldens already record as a tie-break.
+    """
+    problems = []
+
+    undetermined = {
+        "series": {"generator_p": {"determined": False}},
+        "statistics": {"capacity_factor|bus": {"undetermined": {"Line|Bremen": 0.12}}},
+    }
+    determined = {"series": {"generator_p": {"determined": True}}}
+
+    def body(determinacy, **sections):
+        out = edited(determinacy=determinacy)
+        for section, changes in sections.items():
+            out.setdefault(section, {}).update(changes)
+        return out
+
+    moved_dispatch = {"generator_p": frame(["base", "peak"], [[100.0, 0.0], [60.0, 40.0]])}
+    stats = {"capacity_factor|bus": {"Line|Bremen": 0.64, "Line|Norwich": 0.41}}
+    stats_bremen = {"capacity_factor|bus": {"Line|Bremen": 0.11, "Line|Norwich": 0.41}}
+    stats_norwich = {"capacity_factor|bus": {"Line|Bremen": 0.64, "Line|Norwich": 0.99}}
+
+    code, output = run(
+        {"net": body(undetermined)},
+        {"net": body(undetermined, optimize=moved_dispatch)},
+    )
+    if code != 0:
+        problems.append("a moved series marked undetermined was reported as drift")
+    if "difference(s) on coordinates" not in output:
+        problems.append("the suppressed count was not reported -- a silent skip reads as coverage")
+    if "2 difference(s)" not in output:
+        problems.append("the suppressed COUNT is wrong: two cells moved in that frame")
+
+    # The guard rail. Same undetermined series, but the objective moved too.
+    code, _ = run(
+        {"net": body(undetermined)},
+        {"net": body(undetermined, optimize={**moved_dispatch, "objective": 17100.0})},
+    )
+    if code != 1:
+        problems.append("a moved objective beside an undetermined series did not fail")
+
+    # Determinacy says this series IS determined, so the same move is news.
+    code, _ = run(
+        {"net": body(determined)},
+        {"net": body(determined, optimize=moved_dispatch)},
+    )
+    if code != 1:
+        problems.append("a moved series marked determined was suppressed anyway")
+
+    # Metric granularity. `capacity_factor|bus` has an undetermined entry, so the
+    # whole metric is on a face -- including Norwich, which the probe did not list.
+    # That is deliberate: see the note in `undetermined_prefixes`. A key the probe
+    # missed inside a metric it DID flag is probe noise, not news.
+    for label, moved in (("a listed key", stats_bremen), ("an unlisted key in a flagged metric", stats_norwich)):
+        code, _ = run(
+            {"net": body(undetermined, statistics=stats)},
+            {"net": body(undetermined, statistics=moved)},
+        )
+        if code != 0:
+            problems.append(f"{label} of an undetermined metric was reported as drift")
+
+    # ...but a metric with nothing undetermined is still compared in full.
+    clean_metric = {
+        "series": {"generator_p": {"determined": False}},
+        "statistics": {"capacity_factor|bus": {"undetermined": {}}},
+    }
+    code, _ = run(
+        {"net": body(clean_metric, statistics=stats)},
+        {"net": body(clean_metric, statistics=stats_norwich)},
+    )
+    if code != 1:
+        problems.append("a statistics metric with nothing undetermined was suppressed anyway")
+
+    # No determinacy block at all must change nothing.
+    code, _ = run({"net": BASE}, {"net": edited(optimize={"objective": 17100.0})})
+    if code != 1:
+        problems.append("a network with no determinacy block stopped being compared")
+
+    return problems
+
+
 def main_tests() -> int:
     failures = 0
     for name, old, new, expected_code, expected_text in CASES:
@@ -307,12 +396,12 @@ def main_tests() -> int:
         else:
             print(f"ok    {name}")
 
-    problems = unit_cases() + policy_cases()
+    problems = unit_cases() + policy_cases() + determinacy_cases()
     for problem in problems:
         failures += 1
         print(f"FAIL  {problem}")
     if not problems:
-        print("ok    comparison rules and the not-reproducible policy")
+        print("ok    comparison rules, the not-reproducible policy and determinacy suppression")
 
     total = len(CASES) + 1
     if failures:

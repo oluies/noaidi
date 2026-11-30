@@ -269,6 +269,37 @@ KNOWN_UNSUPPORTED = {
     ("statistics-dimensions", "pf"): "a single-bus H2 sub-network has no slack generator, so PyPSA's own pf raises KeyError: None",
 }
 
+# Stages where the solve is numerically meaningless and the FORM of the failure is
+# platform-dependent, so neither form can be treated as news.
+#
+# `scigrid-de`/`pf` is the case. PyPSA's Newton-Raphson does not converge on this
+# network from a flat start: it gives up after 100 iterations with an error of 2e90
+# (the goldens record that, with a note, and no value frames -- see the `pf` stage).
+# A diverging iteration drives the Jacobian singular, and whether that surfaces as
+# a non-converged flag or as an exception out of the factorisation depends on the
+# platform:
+#
+#   macOS/aarch64   returns converged=False     -> recorded, stage counts as run
+#   Linux/x86_64    RuntimeError: failed to factorize matrix
+#                   at ../scipy/sparse/linalg/_dsolve/SuperLU/SRC/dpanel_bmod.c:413
+#
+# Measured, not assumed: pypsa 1.4.0 with scipy 1.18.1 does BOTH, one per platform,
+# and holding pandas/numpy at the pinned 3.0.6/2.5.4 on macOS reproduces the same
+# 2e90 error to the digit. So it is not an upstream change and not a dependency
+# bump -- it is the last bits of a garbage matrix.
+#
+# Deliberately NOT in KNOWN_UNSUPPORTED: that table reports a listed stage that
+# starts succeeding, and the diverged path writes no "error" key, so listing it
+# there would make the goldens' own platform announce "no longer unsupported"
+# every time they are regenerated on macOS.
+#
+# `results_drift.py` already declines to compare `pf` on this network for the same
+# reason (see NOT_REPRODUCIBLE), so nothing downstream reads either outcome.
+PLATFORM_DEPENDENT_SOLVE = {
+    ("scigrid-de", "pf"): "a diverging Newton-Raphson; the factorisation raises on some "
+                          "platforms and returns converged=False on others",
+}
+
 def unit_commitment():
     """A single-bus network whose optimum is a commitment schedule.
 
@@ -3460,11 +3491,15 @@ def main() -> int:
             if not isinstance(body, dict):
                 continue
             known = KNOWN_UNSUPPORTED.get((name, stage))
+            unstable = PLATFORM_DEPENDENT_SOLVE.get((name, stage))
             if "error" in body:
-                if known is None:
-                    failures.append(f"{name}/{stage}: {body['error']}")
-                else:
+                if known is not None:
                     print(f"  {name}: {stage} unsupported as expected ({known})")
+                elif unstable is not None:
+                    # Not a failure and not an answer: see PLATFORM_DEPENDENT_SOLVE.
+                    print(f"  {name}: {stage} failed in a platform-dependent way ({unstable})")
+                else:
+                    failures.append(f"{name}/{stage}: {body['error']}")
             elif known is not None:
                 unexpected_successes.append(f"{name}/{stage} succeeded, but is listed in KNOWN_UNSUPPORTED")
 

@@ -2827,6 +2827,40 @@ class _Diverged(Exception):
     """Control flow only: the pf block has already been written."""
 
 
+def _pf_converged_per_snapshot(build) -> pd.DataFrame:
+    """Convergence flags from one Newton-Raphson run per snapshot.
+
+    For when a whole-network `pf()` raised `failed to factorize matrix` from
+    SciPy's SuperLU instead of returning. `scigrid-de` is the case: its Newton
+    iteration diverges from a flat start (see the pf block), and on the drift
+    job's runners of 16 and 23 Nov 2026 the Jacobian, by then of order 1e37,
+    broke SuperLU's factorisation partway through. PyPSA does not catch that, so
+    one snapshot's breakdown discarded all 24 snapshots' flags and the generator
+    exited 1 on a result the goldens already record.
+
+    Not reproduced off those runners: macOS arm64 and an emulated x86_64 Linux
+    container, on the same PyPSA, SciPy and both numpy 2.5.4 and 2.5.5, all ran
+    the 100 iterations and returned "not converged" for every snapshot. A
+    divergent iteration is at the mercy of rounding, and SciPy's OpenBLAS picks
+    its kernels by CPU, so which runner a job lands on can decide how the
+    divergence ends. Either way it ends without an answer, which is what is
+    recorded: a snapshot whose factorisation broke down did not converge.
+    """
+    rows = []
+    for snapshot in build().snapshots:
+        m = build()
+        try:
+            result = m.pf(snapshots=[snapshot])
+            rows.append(result.converged if hasattr(result, "converged") else result)
+        except RuntimeError as exc:
+            if "failed to factorize" not in str(exc):
+                raise
+            # `pf` determines the topology before it iterates, so the
+            # sub-networks are known even though the solve raised.
+            rows.append(pd.DataFrame(False, index=[snapshot], columns=m.sub_networks.index))
+    return pd.concat(rows)
+
+
 def capture_network(name: str, build) -> dict:
     print(f"  {name}: building")
     n = build()
@@ -2999,8 +3033,20 @@ def capture_network(name: str, build) -> dict:
     print(f"  {name}: non-linear power flow")
     try:
         a = build()
-        result = a.pf()
-        converged = result.converged if hasattr(result, "converged") else result
+        try:
+            result = a.pf()
+            converged = result.converged if hasattr(result, "converged") else result
+        except RuntimeError as exc:
+            if "failed to factorize" not in str(exc):
+                raise
+            converged = _pf_converged_per_snapshot(build)
+            # A breakdown is only a way of not converging when nothing converged:
+            # if some snapshot did, its values would have to be stitched together
+            # from separate runs, and that is a decision for a person, not a fallback.
+            if converged.to_numpy().any():
+                raise RuntimeError(
+                    f"SuperLU broke down on some snapshots while others converged: {exc}"
+                ) from exc
 
         # A diverged solve has no reference value in it. `scigrid-de` is the case:
         # PyPSA's own Newton-Raphson gives up after 100 iterations with an error

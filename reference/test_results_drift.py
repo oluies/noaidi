@@ -286,11 +286,22 @@ def policy_cases() -> list[str]:
         # name lands after its last *use* and reads none of its contents.
         body = generator.split(marker, 1)[1]
         body = body[: body.index("\n}")]
+        # Or the golden's own `determinacy` block, which is where a solver-side face is
+        # measured rather than written down: the three highspy 1.16 entries rest on it.
+        goldens = Path(__file__).resolve().parent / "goldens" / "results"
         for name in NOT_REPRODUCIBLE:
-            if f'"{name}"' not in body:
+            if f'"{name}"' in body:
+                continue
+            golden = goldens / f"{name}.json"
+            series = (
+                json.loads(golden.read_text(encoding="utf-8")).get("determinacy", {}).get("series", {})
+                if golden.is_file() else {}
+            )
+            if not any(s.get("determined") is False for s in series.values()):
                 problems.append(
-                    f"{name} is compared only in part here but is no longer named in "
-                    "DEGENERATE_DISPATCH, so the reason for limiting it is gone"
+                    f"{name} is compared only in part here but is neither named in "
+                    "DEGENERATE_DISPATCH nor measured as a face by its golden's determinacy "
+                    "block, so the reason for limiting it is gone"
                 )
     return problems
 

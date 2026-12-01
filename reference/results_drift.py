@@ -109,6 +109,50 @@ NOT_REPRODUCIBLE = {
             "2e-8 (see DEGENERATE_DISPATCH in generate_goldens.py)"
         ),
     },
+    # Three more, for a different cause: the solver build rather than PyPSA. highspy
+    # 1.16.0 (drift job of 23 Nov 2026) returns another vertex of the optimal face on
+    # these, and reported 338 differences across them with every objective unchanged
+    # to 3e-16 -- reproduced locally on PyPSA 1.4.0 by moving highspy alone from
+    # 1.15.1, numpy at either 2.5.4 or 2.5.5 making no difference.
+    #
+    # Each golden's own `determinacy` block had already measured these as faces, and
+    # it named the moved series exactly: ac-dc-co2's four, ac-dc-txvolume's prices
+    # alone, storage-cyclic-co2's branch and storage series. So the lists below keep
+    # every series it calls determined, which highspy 1.16 also left alone, and drop
+    # `statistics` whole: 27 of its entries moved that the probe's two solves had
+    # happened to agree on, two vertices being a sample of a face and not a survey.
+    # `lpf`, `pf` and `bodf` do not involve the solver and are compared in full.
+    "ac-dc-co2": {
+        "compare": ("optimize.objective", "optimize.nominal_opt", "lpf", "pf", "bodf"),
+        "relative": DEFAULT_RELATIVE,
+        "why": (
+            "one vertex of a degenerate optimal face, which highspy 1.16 picks differently: "
+            "prices, dispatch and the statistics on them move, the objective holds to 3e-16"
+        ),
+    },
+    "ac-dc-txvolume": {
+        "compare": (
+            "optimize.objective", "optimize.nominal_opt", "optimize.generator_p",
+            "optimize.line_p0", "optimize.link_p0", "lpf", "pf", "bodf",
+        ),
+        "relative": DEFAULT_RELATIVE,
+        "why": (
+            "its prices are a face, and highspy 1.16 picks another point on it; dispatch is "
+            "determined and still compared, the objective holds to 2e-16"
+        ),
+    },
+    "storage-cyclic-co2": {
+        "compare": (
+            "optimize.objective", "optimize.nominal_opt", "optimize.bus_marginal_price",
+            "optimize.generator_p", "optimize.storage_p_dispatch", "optimize.storage_spill",
+            "lpf", "pf", "bodf",
+        ),
+        "relative": DEFAULT_RELATIVE,
+        "why": (
+            "branch flows and storage cycling are a face, and highspy 1.16 picks another "
+            "point on it; prices and generation are determined and still compared"
+        ),
+    },
 }
 
 # Top-level blocks that describe the GENERATING ENVIRONMENT rather than an answer.

@@ -173,19 +173,35 @@ def undetermined_prefixes(name: str, body: dict) -> tuple[str, ...]:
             if isinstance(verdict, dict) and not verdict.get("determined", True):
                 prefixes.append(f"{name}.optimize.{key}")
 
-    # Metric granularity, not per-key, and that is the lesson of the 2026-11-30 run.
-    # Keyed per entry it accounted for 44 of the 45 reported differences and left
-    # `capacity_factor|bus.Line|Manchester` -- a key the probe had not listed although
-    # it listed seven OTHERS in the same metric. Which individual entries a probe
-    # catches is as platform-dependent as the tie-break itself (see NOT_COMPARED on
-    # exactly that point); the finding is that the METRIC sits on a face.
+    # Metric FAMILY granularity -- `prices`, not `prices|name` and not one key of it.
+    # Both narrower readings were tried against the 2026-11-30 run and both leaked:
+    #
+    #   per key    44 of 45 paths, leaving `capacity_factor|bus.Line|Manchester` --
+    #              a key the probe had not listed although it listed seven others in
+    #              the SAME metric.
+    #   per metric 334 of 338, leaving `prices|{bus_carrier,carrier,location,unit}`
+    #              on `storage-cyclic-co2` -- where the probe HAD flagged
+    #              `prices|name` as undetermined, by up to 0.77 on a single bus.
+    #
+    # The groupings of one metric are the same numbers aggregated differently, so a
+    # quantity that is a tie-break per bus is a tie-break per carrier too; averaging
+    # merely cancels most of it (those four moved by 0.001 on 128). Degeneracy is a
+    # property of the quantity, not of how it is grouped -- and which grouping a
+    # probe happens to catch is platform-dependent, which is the whole point of
+    # NOT_COMPARED. So the family is the unit.
+    #
+    # A family with nothing undetermined anywhere is still compared in full.
     statistics = determinacy.get("statistics")
     if isinstance(statistics, dict):
+        # Emitted as the family itself, not as the groupings present in the block.
+        # The four that leaked are not KEYS of it: `storage-cyclic-co2` records
+        # `prices|bus`, `prices|country` and `prices|name` and nothing else, so
+        # enumerating what the probe wrote could never have reached
+        # `prices|bus_carrier`. The prefix has to stand for every grouping of the
+        # family, including the ones the probe did not record.
         for metric, verdict in statistics.items():
-            if not isinstance(verdict, dict):
-                continue
-            if verdict.get("undetermined"):
-                prefixes.append(f"{name}.statistics.{metric}")
+            if isinstance(verdict, dict) and verdict.get("undetermined"):
+                prefixes.append(f"{name}.statistics.{metric.split('|', 1)[0]}")
 
     return tuple(prefixes)
 
@@ -194,10 +210,16 @@ def is_undetermined(path: str, prefixes: tuple[str, ...]) -> bool:
     """Whether `path` names a cell under one of `prefixes`.
 
     Matched on a boundary rather than a bare `startswith`, so a frame called
-    `line_p0` does not also swallow a hypothetical `line_p0_margin`.
+    `line_p0` does not also swallow a hypothetical `line_p0_margin`. `|` is a
+    boundary too, because a statistics prefix names a metric FAMILY and has to
+    match every grouping of it: `prices` covers `prices|carrier`, and must not
+    cover a hypothetical `prices_spread`.
     """
     return any(
-        path == prefix or path.startswith(prefix + "[") or path.startswith(prefix + ".")
+        path == prefix
+        or path.startswith(prefix + "[")
+        or path.startswith(prefix + ".")
+        or path.startswith(prefix + "|")
         for prefix in prefixes
     )
 

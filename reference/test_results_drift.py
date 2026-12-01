@@ -364,7 +364,7 @@ def determinacy_cases() -> list[str]:
         if code != 0:
             problems.append(f"{label} of an undetermined metric was reported as drift")
 
-    # ...but a metric with nothing undetermined is still compared in full.
+    # ...but a metric FAMILY with nothing undetermined anywhere is compared in full.
     clean_metric = {
         "series": {"generator_p": {"determined": False}},
         "statistics": {"capacity_factor|bus": {"undetermined": {}}},
@@ -374,7 +374,31 @@ def determinacy_cases() -> list[str]:
         {"net": body(clean_metric, statistics=stats_norwich)},
     )
     if code != 1:
-        problems.append("a statistics metric with nothing undetermined was suppressed anyway")
+        problems.append("a statistics family with nothing undetermined was suppressed anyway")
+
+    # Family granularity, and the grouping need not appear in the block at all.
+    # This is the `storage-cyclic-co2` case: the probe recorded `prices|name` as
+    # undetermined and never wrote a `prices|carrier` entry, so a filter that
+    # enumerated what the probe wrote left four differences behind.
+    family = {"statistics": {"prices|name": {"undetermined": {"0": 0.77}}}}
+    priced = {"prices|carrier": {"AC": 128.00807}}
+    priced_moved = {"prices|carrier": {"AC": 128.00909}}
+    code, _ = run(
+        {"net": body(family, statistics=priced)},
+        {"net": body(family, statistics=priced_moved)},
+    )
+    if code != 0:
+        problems.append("an unrecorded grouping of a flagged metric family was reported as drift")
+
+    # The boundary: `prices` must not swallow a differently named metric.
+    other = {"prices_spread|carrier": {"AC": 1.0}}
+    other_moved = {"prices_spread|carrier": {"AC": 2.0}}
+    code, _ = run(
+        {"net": body(family, statistics=other)},
+        {"net": body(family, statistics=other_moved)},
+    )
+    if code != 1:
+        problems.append("the family prefix swallowed a metric that merely starts with the same text")
 
     # No determinacy block at all must change nothing.
     code, _ = run({"net": BASE}, {"net": edited(optimize={"objective": 17100.0})})

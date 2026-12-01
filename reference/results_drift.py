@@ -184,6 +184,89 @@ NOT_REPRODUCIBLE = {
 # place for it: it is not news about upstream.
 NOT_COMPARED = ("determinacy",)
 
+
+def undetermined_prefixes(name: str, body: dict) -> tuple[str, ...]:
+    """Result paths the goldens themselves measured as sitting on an optimal face.
+
+    `generate_goldens.py` solves every network twice -- simplex, then interior point
+    with crossover and presolve off -- and writes which series and which individual
+    statistic keys the two solves disagree about. That measurement is already
+    committed, per network, in the `determinacy` block.
+
+    It was being thrown away here. `NOT_COMPARED` drops the block so it cannot
+    itself be reported as an upstream change, and nothing then consulted it -- so a
+    value this repository had already established is a tie-break got compared anyway
+    and reported as drift. That is how the 2026-11-30 run produced 338 differences
+    across `ac-dc-co2`, `ac-dc-txvolume` and `storage-cyclic-co2` with pinned and
+    latest BOTH at pypsa 1.4.0: not one of them could have been an upstream change,
+    because there was no upstream change to make.
+
+    Only the degenerate coordinates are dropped, never a whole block:
+    `optimize.objective` is not a series and never appears here, so the one number
+    that is invariant across a degenerate face is still compared at full tolerance.
+    """
+    determinacy = body.get("determinacy")
+    if not isinstance(determinacy, dict):
+        return ()
+
+    prefixes: list[str] = []
+
+    series = determinacy.get("series")
+    if isinstance(series, dict):
+        for key, verdict in series.items():
+            if isinstance(verdict, dict) and not verdict.get("determined", True):
+                prefixes.append(f"{name}.optimize.{key}")
+
+    # Metric FAMILY granularity -- `prices`, not `prices|name` and not one key of it.
+    # Both narrower readings were tried against the 2026-11-30 run and both leaked:
+    #
+    #   per key    44 of 45 paths, leaving `capacity_factor|bus.Line|Manchester` --
+    #              a key the probe had not listed although it listed seven others in
+    #              the SAME metric.
+    #   per metric 334 of 338, leaving `prices|{bus_carrier,carrier,location,unit}`
+    #              on `storage-cyclic-co2` -- where the probe HAD flagged
+    #              `prices|name` as undetermined, by up to 0.77 on a single bus.
+    #
+    # The groupings of one metric are the same numbers aggregated differently, so a
+    # quantity that is a tie-break per bus is a tie-break per carrier too; averaging
+    # merely cancels most of it (those four moved by 0.001 on 128). Degeneracy is a
+    # property of the quantity, not of how it is grouped -- and which grouping a
+    # probe happens to catch is platform-dependent, which is the whole point of
+    # NOT_COMPARED. So the family is the unit.
+    #
+    # A family with nothing undetermined anywhere is still compared in full.
+    statistics = determinacy.get("statistics")
+    if isinstance(statistics, dict):
+        # Emitted as the family itself, not as the groupings present in the block.
+        # The four that leaked are not KEYS of it: `storage-cyclic-co2` records
+        # `prices|bus`, `prices|country` and `prices|name` and nothing else, so
+        # enumerating what the probe wrote could never have reached
+        # `prices|bus_carrier`. The prefix has to stand for every grouping of the
+        # family, including the ones the probe did not record.
+        for metric, verdict in statistics.items():
+            if isinstance(verdict, dict) and verdict.get("undetermined"):
+                prefixes.append(f"{name}.statistics.{metric.split('|', 1)[0]}")
+
+    return tuple(prefixes)
+
+
+def is_undetermined(path: str, prefixes: tuple[str, ...]) -> bool:
+    """Whether `path` names a cell under one of `prefixes`.
+
+    Matched on a boundary rather than a bare `startswith`, so a frame called
+    `line_p0` does not also swallow a hypothetical `line_p0_margin`. `|` is a
+    boundary too, because a statistics prefix names a metric FAMILY and has to
+    match every grouping of it: `prices` covers `prices|carrier`, and must not
+    cover a hypothetical `prices_spread`.
+    """
+    return any(
+        path == prefix
+        or path.startswith(prefix + "[")
+        or path.startswith(prefix + ".")
+        or path.startswith(prefix + "|")
+        for prefix in prefixes
+    )
+
 # Enough to see the shape of a drift without pasting a 852-bus frame into a job
 # summary. The count of what was withheld is always printed -- a silent truncation
 # reads as "that was all of it".
@@ -345,9 +428,13 @@ def compare_directories(old_dir: Path, new_dir: Path, rel_tol: float, abs_tol: f
     added = sorted(new_names - old_names)
 
     drifts: list[Drift] = []
+    # name -> how many differences its own determinacy measurement accounted for.
+    suppressed: dict[str, int] = {}
     for name in sorted(old_names & new_names):
         old_body = load(old_dir / f"{name}.json")
         new_body = load(new_dir / f"{name}.json")
+        # Read from the PINNED side and before `NOT_COMPARED` strips the block.
+        undetermined = undetermined_prefixes(name, old_body)
         # Dropped from both sides before anything is compared, so a block that describes
         # the generating environment cannot be reported as an upstream change. See
         # `NOT_COMPARED`.
@@ -356,7 +443,11 @@ def compare_directories(old_dir: Path, new_dir: Path, rel_tol: float, abs_tol: f
 
         policy = NOT_REPRODUCIBLE.get(name)
         if policy is None:
-            drifts.extend(compare_value(name, old_body, new_body, rel_tol, abs_tol))
+            found = compare_value(name, old_body, new_body, rel_tol, abs_tol)
+            kept = [d for d in found if not is_undetermined(str(d.path), undetermined)]
+            if len(kept) != len(found):
+                suppressed[name] = len(found) - len(kept)
+            drifts.extend(kept)
             continue
         # Only the named paths, at this network's own tolerance. Comparing the
         # rest would report a difference that is true, meaningless and 67,000
@@ -376,10 +467,10 @@ def compare_directories(old_dir: Path, new_dir: Path, rel_tol: float, abs_tol: f
             drifts.extend(compare_value(
                 f"{name}.{path}", old_at, new_at, policy["relative"], abs_tol,
             ))
-    return drifts, missing, added, sorted(old_names & new_names)
+    return drifts, missing, added, sorted(old_names & new_names), suppressed
 
 
-def report(drifts, missing, added, compared, rel_tol, out, err) -> int:
+def report(drifts, missing, added, compared, rel_tol, out, err, suppressed=None) -> int:
     limited = [n for n in compared if n in NOT_REPRODUCIBLE]
     if not drifts and not missing and not added:
         print(
@@ -394,6 +485,14 @@ def report(drifts, missing, added, compared, rel_tol, out, err) -> int:
             print(
                 f"  {name}: only {', '.join(policy['compare'])} at {policy['relative']:.0e} "
                 f"-- {policy['why']}",
+                file=out,
+            )
+        for name, count in sorted((suppressed or {}).items()):
+            # Same rule as above: never silently. A green run that set aside 338
+            # cells has to say so, or it reads as coverage it does not have.
+            print(
+                f"  {name}: {count} difference(s) on coordinates this network's own "
+                "determinacy measurement marks undetermined",
                 file=out,
             )
         return 0
@@ -444,6 +543,17 @@ def report(drifts, missing, added, compared, rel_tol, out, err) -> int:
             )
         print(file=out)
 
+    if suppressed:
+        print("### Accounted for by the goldens' own determinacy measurement", file=out)
+        print(file=out)
+        for name, count in sorted(suppressed.items()):
+            print(
+                f"- `{name}`: {count} difference(s) on coordinates the pinned goldens "
+                "record as undetermined (an optimal face, not an upstream change)",
+                file=out,
+            )
+        print(file=out)
+
     networks = sorted({str(d.path).split(".")[0] for d in drifts})
     print(f"{len(drifts)} differences across {len(networks)} networks: {', '.join(networks)}", file=err)
     return 1
@@ -459,13 +569,15 @@ def main(argv: list[str]) -> int:
             print(f"not a directory: {directory}", file=sys.stderr)
             return 2
 
-    drifts, missing, added, compared = compare_directories(
+    drifts, missing, added, compared, suppressed = compare_directories(
         old_dir, new_dir, DEFAULT_RELATIVE, DEFAULT_ABSOLUTE
     )
     if not compared and not missing and not added:
         print(f"no result files in {old_dir} or {new_dir}", file=sys.stderr)
         return 2
-    return report(drifts, missing, added, compared, DEFAULT_RELATIVE, sys.stdout, sys.stderr)
+    return report(
+        drifts, missing, added, compared, DEFAULT_RELATIVE, sys.stdout, sys.stderr, suppressed
+    )
 
 
 if __name__ == "__main__":

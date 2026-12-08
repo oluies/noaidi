@@ -546,7 +546,8 @@ lazy val networkIo = project
 // Cross-backend validation: Prima vs ojAlgo on a ladder of LP instances.
 lazy val primaValidation = project
   .in(file("modules/prima-validation"))
-  .dependsOn(primaCore % "compile->compile;test->test", primaOjalgo)
+  // `primaMps` for the TIMES demo12 instance, which ships as MPS under test resources.
+  .dependsOn(primaCore % "compile->compile;test->test", primaOjalgo, primaMps % "test->compile")
   .settings(commonSettings)
   .settings(
     name := "prima-validation",

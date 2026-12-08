@@ -151,6 +151,46 @@ class PresolveSuite extends munit.FunSuite:
     assertEqualsDouble(restored.kkt.absoluteGap, 0.0, 1e-5, s"duality gap: ${restored.kkt}")
   }
 
+  /** `min cost*x + y` over `x + y >= 2` and two singleton rows pinning x at 1.5.
+    *
+    * The rows fold into x's bounds, the bounds meet, and the next pass fixes x --
+    * so on restore the `FixedColumn` is undone before the rows that caused it.
+    * x's reduced cost, `cost - 1` once the coupling row's dual of 1 is back,
+    * belongs to whichever pinning row its sign makes binding. Left on x itself it
+    * is measured against x's ORIGINAL bounds, which do not hold it: TIMES demo12
+    * restored with a dual residual of 41.7 and a dual objective 0.18% low that
+    * way, from duals that were 1.9e-8 accurate before restore.
+    */
+  private def pinnedByRows(cost: Double, upperFirst: Boolean, xLower: Double): LpProblem =
+    val b = LpProblem.builder(2)
+    b.objectiveCoefficient(0, cost)
+    b.objectiveCoefficient(1, 1.0)
+    b.bounds(0, xLower, Double.PositiveInfinity)
+    b.bounds(1, 0.0, Double.PositiveInfinity)
+    b.greaterThan(Seq(0 -> 1.0, 1 -> 1.0), 2.0)
+    if upperFirst then
+      b.lessThan(Seq(0 -> 1.0), 1.5)
+      b.greaterThan(Seq(0 -> 1.0), 1.5)
+    else
+      b.greaterThan(Seq(0 -> 1.0), 1.5)
+      b.lessThan(Seq(0 -> 1.0), 1.5)
+    b.build()._1
+
+  for
+    cost       <- Seq(3.0, -3.0)
+    upperFirst <- Seq(false, true)
+    xLower     <- Seq(0.0, Double.NegativeInfinity)
+  do
+    val hint =
+      s"x pinned by its singleton rows, cost $cost, ${if upperFirst then "upper" else "lower"} " +
+        s"row first, x >= $xLower"
+    test(s"a column fixed by its own singleton rows restores a valid dual: $hint") {
+      val problem = pinnedByRows(cost, upperFirst, xLower)
+      val result  = Presolve(problem)
+      assert(result.stats.fixedColumns >= 1, s"the fixture no longer fixes x: ${result.stats}")
+      agrees(problem, hint)
+    }
+
   test("presolve preserves the answer on random sparse instances") {
     (1L to 8L).foreach { seed =>
       agrees(LpFixtures.randomFeasible(seed, 40, 8, 14, 0.25), s"random seed $seed")

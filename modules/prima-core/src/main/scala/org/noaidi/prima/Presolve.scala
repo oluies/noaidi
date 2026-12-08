@@ -130,14 +130,29 @@ object Presolve:
         if target >= 0 then dual(target) = solution.dual(r)
         r += 1
 
+      // `c_j - K_j'y` over the rows whose duals are already restored. Rows still to
+      // come in `undo` hold zero, so they contribute nothing yet.
+      val transpose = original.constraintMatrix.transpose
+      def reducedCostNow(column: Int): Double =
+        var rc = original.objectiveRaw(column)
+        var p  = transpose.rowPtr(column)
+        while p < transpose.rowPtr(column + 1) do
+          rc -= transpose.values(p) * dual(transpose.colIndices(p))
+          p += 1
+        rc
+
       undo.foreach {
         case Undo.FixedColumn(index, value) =>
           primal(index) = value
-          // A fixed variable's reduced cost absorbs whatever the rows charge
-          // it; it is not determined by the reduced problem and is reported as
-          // its raw objective coefficient less the row contributions, which are
-          // recomputed below.
-          reduced0(index) = Double.NaN
+          // Computed now, not left for later. `undo` runs newest first, so every
+          // row that survived the fix or was removed after it already has its
+          // dual, and the rows that CAUSED the fix -- singleton rows that pinned
+          // its bounds together -- come next and need this value to price
+          // themselves. Left as NaN until the end, those rows priced at zero and
+          // the whole cost stayed on the column, where `Kkt.evaluate` measures it
+          // against the column's ORIGINAL bounds, which do not hold it: TIMES
+          // demo12 restored with a dual residual of 41.7 that way.
+          reduced0(index) = reducedCostNow(index)
         case Undo.EmptyColumn(index, value, cost) =>
           primal(index) = value
           reduced0(index) = cost
@@ -152,8 +167,14 @@ object Presolve:
           val x  = primal(column)
           val rc = reduced0(column)
           val onBound = math.abs(x - bound) <= 1e-7 * math.max(1.0, math.abs(bound))
-          if onBound && coefficient != 0.0 && !rc.isNaN && rc != 0.0 then
-            val price = rc / coefficient
+          val price   = if coefficient != 0.0 then rc / coefficient else 0.0
+          // A `>=` row can only push, so only a non-negative price is a dual of it.
+          // When two singleton rows pin a column from both sides both are on the
+          // bound, and the one whose price would be negative is the side the cost
+          // is not pressing against; it is slack in the dual sense and the other
+          // row claims the cost when its turn comes.
+          val inCone = index < original.numEqualities || price >= 0.0
+          if onBound && coefficient != 0.0 && !rc.isNaN && rc != 0.0 && inCone then
             dual(index) = price
             // Transfer the reduced cost to the row rather than counting it in
             // both places. A second singleton row on the same column then sees
@@ -161,15 +182,6 @@ object Presolve:
             reduced0(column) = rc - coefficient * price
           else dual(index) = 0.0
       }
-
-      // Reduced costs for fixed columns, and a corrected objective, both from
-      // the restored vectors rather than from anything carried across.
-      val ktY = new Array[Double](n)
-      original.constraintMatrix.transpose.multiplyInto(dual, ktY)
-      var i = 0
-      while i < n do
-        if reduced0(i).isNaN then reduced0(i) = original.objectiveRaw(i) - ktY(i)
-        i += 1
 
       // An improving direction was removed with its column, so the reduced
       // problem cannot express the unboundedness. It can, however, settle the

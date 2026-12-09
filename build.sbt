@@ -58,7 +58,18 @@ ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature")
 
 val munitVersion  = "1.3.6"
 val zioVersion    = "2.1.27"
-val ojalgoVersion = "57.7.0"
+// Two lines, chosen by the JDK the build runs on. ojAlgo 58 is compiled for Java 22
+// (class file 66) and cannot load on JDK 21, the floor of the CI matrix: every
+// ojAlgo-backed suite and the JDK 21 validation report failed with
+// UnsupportedClassVersionError on its update PR. So JDK 21 keeps 57.x and every later
+// JDK takes the newest.
+//
+// Scala Steward runs on JDK 25 and so only ever sees, and bumps, the newest line. The
+// 57.x line is moved by hand, and goes away when JDK 21 leaves the matrix. The oracle
+// differs by JDK as a result, which the validation report already names per leg.
+val ojalgoJdk21Version = "57.7.0"
+val ojalgoVersion =
+  if sys.props("java.specification.version").toInt >= 22 then "58.0.0" else ojalgoJdk21Version
 val scalajsDomVersion = "2.8.1"
 val scalaJavaTimeVersion = "2.6.0"
 
@@ -442,9 +453,9 @@ lazy val primaNetlib = project
 // set of case classes. The schema is read from the pinned PyPSA install's own
 // registry (reference/goldens/schema.json), which is why upickle is here.
 val upickleVersion = "4.4.3"
-val duckdbVersion  = "2.0.0.1"
+val duckdbVersion  = "2.0.1.0"
 val openlineageVersion = "1.55.0"
-val jhdfVersion    = "0.15.0"
+val jhdfVersion    = "0.16.0"
 
 // Where the network modules find the goldens and the port's own sources.
 //

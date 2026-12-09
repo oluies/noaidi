@@ -47,6 +47,14 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
 
   override protected def tempPrefix: String = "noaidi-lopf-"
 
+  // Chosen rather than inherited. munit's default is 30 s, and `scigrid-de solves at
+  // scale` -- about 13 s alone -- ran under it with no margin anyone had picked. A CI
+  // test leg runs several modules' suites at once on a shared runner, and once
+  // prima-validation's TIMES demo12 solve ran beside it the whole suite went from 21 s
+  // to 32-44 s and that test passed 30 s on three of four JDK legs. Long enough for a
+  // contended runner; short enough that a hang or a several-fold slowdown still fails.
+  override def munitTimeout = scala.concurrent.duration.Duration(120, "s")
+
   private def results(name: String): ujson.Value =
     ujson.read(Files.readString(goldens.resolve("results").resolve(s"$name.json")))
 

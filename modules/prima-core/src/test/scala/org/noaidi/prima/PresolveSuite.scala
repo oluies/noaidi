@@ -72,6 +72,15 @@ class PresolveSuite extends munit.FunSuite:
               s"$hint: reduced cost $i is not c - K'y",
             )
 
+          // Both objectives must describe the restored pair against the original,
+          // as `Pdhg` reports them for its own: not one restored and the other
+          // carried across from the reduced solve.
+          assertEquals(
+            restored.dualObjectiveValue,
+            restored.kkt.dualObjective,
+            s"$hint: dual objective is not the restored pair's",
+          )
+
           // And the pair must actually be optimal for the original, not merely
           // well-formed. This is the assertion that would have caught a slack row
           // being priced.

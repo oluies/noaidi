@@ -194,13 +194,17 @@ object Presolve:
         else solution.status
 
       val restoredPrimal = Unsafe.wrap(primal)
+      val restoredKkt    = Kkt.evaluate(original, primal, dual)
       solution.copy(
         status = status,
         primal = restoredPrimal,
         dual = Unsafe.wrap(dual),
         reducedCosts = Unsafe.wrap(reduced0),
         objectiveValue = original.primalObjective(restoredPrimal),
-        kkt = Kkt.evaluate(original, primal, dual),
+        // From the restored pair against the original, as `Pdhg` sets its own --
+        // not the reduced solve's, which describes a different problem.
+        dualObjectiveValue = restoredKkt.dualObjective,
+        kkt = restoredKkt,
       )
 
   end PresolveResult

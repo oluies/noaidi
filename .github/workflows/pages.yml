@@ -69,7 +69,7 @@ jobs:
 
       - name: Link the demo
         if: steps.demo-link.outputs.cache-hit != 'true'
-        run: sbt --batch 'set ThisBuild / scalacOptions += "-Werror"; demoJs/fullLinkJS'
+        run: sbt --server --batch 'set ThisBuild / scalacOptions += "-Werror"; demoJs/fullLinkJS'
 
       - name: Assemble the site
         run: |

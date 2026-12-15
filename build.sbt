@@ -57,7 +57,7 @@ ThisBuild / version      := "0.1.0-SNAPSHOT"
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature")
 
 val munitVersion  = "1.3.6"
-val zioVersion    = "2.1.27"
+val zioVersion    = "2.1.28"
 // Two lines, chosen by the JDK the build runs on. ojAlgo 58 is compiled for Java 22
 // (class file 66) and cannot load on JDK 21, the floor of the CI matrix: every
 // ojAlgo-backed suite and the JDK 21 validation report failed with

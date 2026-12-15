@@ -205,6 +205,17 @@ jobs:
       # from the same run's output. It has to be the same run: a second
       # `testFull` would find its work already done and legitimately report
       # zero, which is the very failure this guards against.
+      #
+      # `--server` on every sbt call in these workflows: sbt in the foreground,
+      # not the thin client sbt 2 defaults to. The client starts a server in the
+      # background and gives up if it is not up within 300 s, and a fresh runner's
+      # server spends that time downloading sbt itself -- the launcher's "getting
+      # org.scala-sbt sbt 2.1.2" line printed AFTER "did not start within 300
+      # seconds". Three jobs failed that way in a week (main on 9 Dec, #165 and #166),
+      # each before a single test ran, each green on rerun. In the foreground the
+      # download takes as long as it takes, nothing is left running in the
+      # background, and `timeout` around a call stops the JVM itself rather than
+      # only the client.
       - name: Compile and test
         run: |
           set -euo pipefail
@@ -217,15 +228,13 @@ jobs:
           #
           # Each of the three gated steps carries its own `set`, so each is gated
           # independently of the others and a step moved to another job keeps its
-          # gate. Whether sbt's background server survives between `run:` steps on a
-          # runner -- which would make the later two redundant -- is not something
-          # measured here, and guessing at it is what the build.sbt note exists to
-          # discourage.
+          # gate. They have to: with `--server` each step is its own sbt process,
+          # and no setting carries from one to the next.
           #
           # This covers the twelve projects in the root aggregate. The two outside
           # it, prima-cyfra and prima-ortools, carry the same flag in their own
           # steps below; between the three, every module compiles under -Werror.
-          sbt --batch 'set ThisBuild / scalacOptions += "-Werror"; Test/compile; testFull' 2>&1 | tee sbt-test.log
+          sbt --server --batch 'set ThisBuild / scalacOptions += "-Werror"; Test/compile; testFull' 2>&1 | tee sbt-test.log
           # One script, tested beside itself, rather than two hand-verified
           # copies of a four-stage pipeline. `count_tests.sh` explains why it
           # reads two counters and takes the larger; `test_count_tests.py` pins
@@ -291,7 +300,7 @@ jobs:
         if: matrix.java == '25'
         run: |
           set -euo pipefail
-          sbt --batch 'set ThisBuild / scalacOptions += "-Werror"; crossJs' 2>&1 | tee sbt-js.log
+          sbt --server --batch 'set ThisBuild / scalacOptions += "-Werror"; crossJs' 2>&1 | tee sbt-js.log
           # Through `count_tests.sh`, not a `Passed: Total` grep. That script exists
           # because the summary alone undercounts on a partially warm sbt 2 action
           # cache -- observed at 613 against a true 755 -- and this floor leaves 5%
@@ -327,7 +336,7 @@ jobs:
       - name: Compile the GPU backend
         # -Werror: this is the module the feature warnings were in, so it is the
         # one the gate most needs to cover.
-        run: sbt --batch 'set ThisBuild / scalacOptions += "-Werror"; primaCyfra/Test/compile'
+        run: sbt --server --batch 'set ThisBuild / scalacOptions += "-Werror"; primaCyfra/Test/compile'
 
       # prima-ortools is out of the root aggregate for a different reason --
       # `ortools-java` declares every platform's natives as runtime
@@ -339,7 +348,7 @@ jobs:
       - name: Test the OR-Tools backend
         run: |
           set -euo pipefail
-          sbt --batch 'set ThisBuild / scalacOptions += "-Werror"; primaOrtools/testFull' 2>&1 | tee sbt-ortools.log
+          sbt --server --batch 'set ThisBuild / scalacOptions += "-Werror"; primaOrtools/testFull' 2>&1 | tee sbt-ortools.log
           counts=$(.github/scripts/count_tests.sh sbt-ortools.log)
           eval "$counts"
           echo "OR-Tools test count: $suites from per-suite lines, $summary from sbt's summary"
@@ -500,7 +509,7 @@ jobs:
             ( sleep 150
               [ "$(cat .pass-running 2>/dev/null)" = "$token" ] || exit 0
               # `jcmd -l` enumerates JVMs. `pgrep -f` matched the
-              # `timeout 300 sbt --batch "...KernelSplit..."` process itself and
+              # `timeout 300 sbt --server --batch "...KernelSplit..."` process itself and
               # the sbt wrapper -- neither a JVM -- and `jcmd` against those wrote
               # its own error text into the dump.
               captured=$(mktemp); errs=$(mktemp)
@@ -546,7 +555,7 @@ jobs:
               flush "$1" "$2" "${3:-default}"
               [ -s "$errs" ] && cat "$errs" || true ) &
             local watchdog=$!
-            if ! timeout 300 sbt --batch \
+            if ! timeout 300 sbt --server --batch \
               "${opts}networkLopf/Test/runMain org.noaidi.lopf.KernelSplit scigrid-de $tol $2" \
               2>&1 | tee -a split.log
             then
@@ -750,7 +759,7 @@ jobs:
         run: |
           set -euo pipefail
           status=0
-          timeout 600 sbt --batch "primaValidation/Test/runMain org.noaidi.prima.validation.Report" \
+          timeout 600 sbt --server --batch "primaValidation/Test/runMain org.noaidi.prima.validation.Report" \
             | tee report.txt || status=$?
           if [ "$status" -eq 124 ]; then
             echo "::error::Report exceeded its 10-minute budget -- it normally finishes in under a minute, so this is a hang rather than a slow runner."
@@ -775,7 +784,7 @@ jobs:
           # lands is stated here rather than inherited from sbt's
           # working-directory rules -- measured, a forked run reports the
           # workspace root, but this step should not depend on that.
-          timeout 600 sbt --batch \
+          timeout 600 sbt --server --batch \
             "primaValidation/Test/runMain org.noaidi.prima.validation.MilpReport $GITHUB_WORKSPACE/milp-report.txt" \
             || status=$?
           if [ "$status" -eq 124 ]; then

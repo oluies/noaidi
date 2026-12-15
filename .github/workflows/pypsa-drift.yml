@@ -312,7 +312,7 @@ jobs:
         run: |
           set -euo pipefail
           status=0
-          sbt --batch \
+          sbt --server --batch \
             "set networkModel/Test/envVars += (\"NOAIDI_GOLDENS\" -> \"$RUNNER_TEMP/latest\"); networkModel/testOnly org.noaidi.network.SchemaSweepSuite" \
             2>&1 | tee sweep.log || status=$?
 

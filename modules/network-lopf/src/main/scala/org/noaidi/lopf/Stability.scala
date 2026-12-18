@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import scala.collection.mutable
 import org.noaidi.network.*
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** Rotational-energy and grid-strength requirements, with linearised commitment.
   *

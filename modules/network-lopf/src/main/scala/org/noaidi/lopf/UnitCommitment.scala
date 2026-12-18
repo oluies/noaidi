@@ -1,6 +1,6 @@
 package org.noaidi.lopf
 
-import org.noaidi.prima.*
+import io.github.oluies.prima.*
 import org.noaidi.network.*
 import scala.collection.mutable
 

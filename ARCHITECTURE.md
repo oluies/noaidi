@@ -2,7 +2,7 @@
 
 How this codebase is put together and why. Read
 [`README.md`](README.md) first for what it is;
-[`modules/prima-core/NOTES.md`](modules/prima-core/NOTES.md) has the numerical
+[Prima's `NOTES.md`](https://github.com/oluies/prima/blob/main/modules/prima-core/NOTES.md) has the numerical
 detail this document deliberately skips.
 
 Prima, the LP solver, came first, and L0 through L2 are built on it: the network
@@ -10,6 +10,11 @@ data model, PyPSA's CSV and netCDF readers, linear and Newton-Raphson AC power
 flow, and dispatch LOPF with storage, capacity expansion, security constraints
 and unit commitment. L3 upwards is drawn here because the shape of Prima was
 chosen to serve it.
+
+Prima has since moved to its own repository, [oluies/prima](https://github.com/oluies/prima), and this build
+takes it from Maven Central. The design described below for it -- the `Kernels`
+boundary, a dependency-free core, the backends behind one `LpSolver` interface -- is
+the one it keeps there, where its own modules and their reasons are documented.
 
 ## The governing constraint
 
@@ -32,43 +37,29 @@ right place.
 
 ```mermaid
 graph TD
-    primaCore["prima-core<br/><i>LP model, kernels, PDHG</i><br/>no dependencies"]
-    primaZio["prima-zio<br/><i>effects, streaming</i>"]
-    primaOjalgo["prima-ojalgo<br/><i>simplex backend + oracle</i>"]
-    primaValidation["prima-validation<br/><i>cross-solver agreement</i>"]
-    primaMps["prima-mps<br/><i>MPS reader</i>"]
-    primaModel["prima-model<br/><i>names, expressions, duals</i>"]
-    primaOrtools["prima-ortools<br/><i>GLOP + PDLP backends</i>"]
+    prima["Prima<br/><i>LP model, PDHG, presolve, MILP</i><br/>Maven Central: prima-core"]:::ext
+    primaOjalgo["prima-ojalgo<br/><i>simplex oracle, tests only</i>"]:::ext
 
     networkModel["network-model<br/><i>PyPSA data model, topology</i>"]
     networkLopf["network-lopf<br/><i>dispatch LP</i>"]
     networkPf["network-pf<br/><i>linear + Newton-Raphson AC</i>"]
     networkIo["network-io<br/><i>netCDF reader</i>"]
+    networkStats["network-stats<br/><i>statistics in SQL</i>"]
 
-    zioLib["ZIO / ZIO Streams"]:::ext
-    ojalgoLib["ojAlgo"]:::ext
     upickleLib["uPickle"]:::ext
     jhdfLib["jhdf"]:::ext
-    ortoolsLib["OR-Tools / GLOP"]:::ext
+    duckdbLib["DuckDB"]:::ext
 
-    primaZio --> primaCore
-    primaOjalgo --> primaCore
-    primaValidation --> primaCore
-    primaValidation --> primaOjalgo
-    primaMps --> primaCore
-    primaModel --> primaCore
-    primaOrtools --> primaCore
-    primaOrtools --> primaModel
     networkLopf --> networkModel
-    networkLopf --> primaCore
+    networkLopf --> prima
+    networkLopf -. test .-> primaOjalgo
     networkLopf --> networkPf
     networkPf --> networkModel
     networkIo --> networkModel
-    primaZio -.-> zioLib
-    primaOjalgo -.-> ojalgoLib
+    networkStats --> networkLopf
     networkModel -.-> upickleLib
     networkIo -.-> jhdfLib
-    primaOrtools -.-> ortoolsLib
+    networkStats -.-> duckdbLib
 
     classDef ext fill:#f6f6f6,stroke:#bbb,stroke-dasharray:4 3,color:#555;
 ```
@@ -99,29 +90,12 @@ have different remedies, so a caller has to be able to tell them apart on the
 type. A refusal in one reader is half a refusal, and both spellings of a feature
 are refused in the reader that meets them.
 
-`prima-core` has no third-party dependencies at all. That is not minimalism for
-its own sake: it is what lets the solver be called from a Pekko actor, a ZIO
-fiber, a test harness or an FPGA toolchain's host program without dragging an
-effect system along. The effect system lives in `prima-zio`, one module out.
-
-`prima-validation` exists as a separate module rather than as tests inside
-`prima-ojalgo` because its job is to compare two backends, so it belongs to
-neither.
-
-`prima-ortools` carries two backends because they answer different questions.
-GLOP is a third simplex oracle, which is what an *answer* should be checked
-against. PDLP is the same restarted primal-dual hybrid gradient `prima-core`
-implements, and it is the only thing in the build that has an opinion on the
-restart schedule and the step-size rule — a simplex cannot tell you whether an
-iteration count is reasonable, because it does not have one to compare.
-
-`prima-model` depends on `prima-core` and on nothing else, which is the whole of
-what makes it a modeling layer rather than a front end. It compiles a model into
-an `LpProblem` and hands that to an `LpSolver`; it never names one. The three
-backends meet in `prima-ortools`'s test scope, because that is the only module
-that can see all of them at once, and one model solved by a first-order method,
-a pure-JVM simplex and GLOP agreeing on flows and prices is what the layer is
-for.
+Prima's internal layout -- a core with no third-party dependencies, the ZIO boundary
+one module out, ojAlgo and OR-Tools behind the same interface, and a modelling layer
+that never names a solver -- is set out in [its repository](https://github.com/oluies/prima). What matters here
+is the boundary this build sees: `network-lopf` hands an `LpProblem` to an `LpSolver`
+and reads the answer back, and its tests solve the same model with Prima and with
+ojAlgo to show the L2 model does not depend on which.
 
 `network-lopf` still keeps its own map from `(component, entity, snapshot)` to a
 column index rather than being written against `prima-model`. That is not an
@@ -323,7 +297,7 @@ spends longer unwinding the mismatch than a cold solve spends converging.
 This path is opt-in, and deliberately so. It removes 75–100% of double-precision
 work on structured problems but is measurably worse on dense random LPs at tight
 tolerance, for reasons not yet understood.
-[`NOTES.md`](modules/prima-core/NOTES.md) has the numbers.
+[`NOTES.md`](https://github.com/oluies/prima/blob/main/modules/prima-core/NOTES.md) has the numbers.
 
 ## Where this fits in the port
 
@@ -365,7 +339,7 @@ AC/DC" is absent because the pinned PyPSA does not implement it either, so there
 is nothing to validate it against.
 
 What each of those does *not* cover is recorded in
-[`modules/prima-core/NOTES.md`](modules/prima-core/NOTES.md), and refused in code
+[Prima's `NOTES.md`](https://github.com/oluies/prima/blob/main/modules/prima-core/NOTES.md), and refused in code
 rather than left to this list — a gap is only honest if it is loud, which is what
 `GapRefusalSuite` and `SchemaSweepSuite` exist to keep true.
 

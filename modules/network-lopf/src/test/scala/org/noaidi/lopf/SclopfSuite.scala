@@ -3,7 +3,7 @@ package org.noaidi.lopf
 import java.nio.file.Files
 import org.noaidi.network.{CsvReader, Network, Topology}
 import org.noaidi.pf.Lodf
-import org.noaidi.prima.{PdhgParams, RowExpansion, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, RowExpansion, SolveStatus}
 
 /** Security-constrained dispatch against PyPSA's own SCLOPF.
   *

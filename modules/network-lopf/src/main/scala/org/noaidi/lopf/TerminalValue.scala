@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.*
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** A concave terminal value on the water left in a reservoir at the horizon's end.
   *
@@ -57,7 +57,7 @@ import org.noaidi.prima.LpBuilder
   *
   * NordPSA special-cases `K == 1` to avoid the extra variables, putting
   * `−λ · SoC(T)` straight onto the objective. This does not, and the reason is local
-  * rather than stylistic: [[org.noaidi.prima.LpBuilder.objectiveCoefficient]]
+  * rather than stylistic: [[io.github.oluies.prima.LpBuilder.objectiveCoefficient]]
   * '''sets''' a column's coefficient rather than adding to it, and the state-of-charge
   * column already carries `marginal_cost_storage`. Reaching for it would silently
   * drop that cost. One segment for `K == 1` costs one column per reservoir and has no
@@ -166,7 +166,7 @@ object TerminalValue:
     * fails without leaving orphan columns behind.
     *
     * The cost goes on at declaration rather than through
-    * [[org.noaidi.prima.LpBuilder.objectiveCoefficient]], which sets rather than adds:
+    * [[io.github.oluies.prima.LpBuilder.objectiveCoefficient]], which sets rather than adds:
     * the state-of-charge column already carries `marginal_cost_storage`, and a family
     * that reached for that setter would drop it.
     */

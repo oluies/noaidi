@@ -36,7 +36,7 @@ import org.noaidi.network.*
   *     variable the cyclic row has already pinned.
   *
   * The constant on the left — the initial levels — is returned separately rather than folded
-  * in, because [[org.noaidi.prima.LpBuilder]] takes terms and a bound and there is nowhere
+  * in, because [[io.github.oluies.prima.LpBuilder]] takes terms and a bound and there is nowhere
   * for a left-hand constant to go. The caller subtracts it from the right-hand side, which is
   * the same row.
   *

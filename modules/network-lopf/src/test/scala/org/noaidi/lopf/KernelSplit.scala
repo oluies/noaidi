@@ -2,8 +2,8 @@ package org.noaidi.lopf
 
 import java.nio.file.{Path, Paths}
 import org.noaidi.network.{CsvReader, Schema}
-import org.noaidi.prima.{PdhgParams, Pdhg, SparseMatrix}
-import org.noaidi.prima.kernels.{KernelCapabilities, Kernels, ScalaKernels, VectorKernels}
+import io.github.oluies.prima.{PdhgParams, Pdhg, SparseMatrix}
+import io.github.oluies.prima.kernels.{KernelCapabilities, Kernels, ScalaKernels, VectorKernels}
 
 /** Where a PDHG solve's time actually goes, per kernel operation.
   *

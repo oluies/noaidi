@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.Network
-import org.noaidi.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
 
 /** [[BidLadder]] against NordPSA's own `hydro_bid_ladder` callback, on two networks.
   *

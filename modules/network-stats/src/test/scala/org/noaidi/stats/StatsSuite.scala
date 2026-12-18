@@ -2,7 +2,7 @@ package org.noaidi.stats
 
 import java.nio.file.Files
 import org.noaidi.lopf.{CsvFixtures, Lopf, LopfResult}
-import org.noaidi.prima.{PdhgParams, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, SolveStatus}
 
 /** Every implemented metric against PyPSA's own `statistics`, never against arithmetic.
   *
@@ -501,6 +501,28 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
     */
   private val cancelling: Set[String] = Set("energy_balance", "revenue", "market_value")
 
+  /** The size a group's tolerance is taken relative to: the group's own value, except for
+    * `expanded_capacity`.
+    *
+    * `expanded_capacity` is `optimal_capacity` less the installed capacity, which is an exact
+    * input, so it can be no more precise than `optimal_capacity` -- compared here at 1e-4 of
+    * itself. Relative to its own value it can be far less: on `ac-dc-txvolume-exact` the AC
+    * converters' group is 4,003.9 MW optimal less 4,000 installed, so a 1e-7 relative error in
+    * one converter, well inside what a 1e-9 solve guarantees on a primal, is 1.3e-4 of the
+    * 3.9 MW remainder. Measured: 3.90162 at 1e-9 against PyPSA's 3.90110, and 3.901102 at
+    * 1e-11. Taking the tolerance from the optimal capacity asks the remainder for exactly the
+    * precision the capacity it comes from is held to, and no more.
+    *
+    * Not a determinacy question: PyPSA's own probe finds the converters determined. A group
+    * the optimum leaves open is [[cancelling]]'s concern.
+    */
+  private def magnitude(name: String, metric: String, groupBy: String, key: String, want: Double)
+      : Double =
+    val own = math.abs(want)
+    if metric != "expanded_capacity" then own
+    else expected(name, "optimal_capacity", groupBy).flatMap(_.get(key))
+      .fold(own)(optimal => math.max(own, math.abs(optimal)))
+
   /** Whether this golden is worth comparing at all, with the reason read from the golden. */
   private def comparable(name: String): Option[String] =
     val optimize = results(name)("optimize")
@@ -642,7 +664,8 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
                             mine.get(key).fold("no group")(_.toString))
                       else
                         assertEqualsDouble(mine.getOrElse(key, 0.0), want,
-                          1e-4 * math.max(1.0, math.abs(want)), s"$name/$metric|$groupBy at $key")
+                          1e-4 * math.max(1.0, magnitude(name, metric, groupBy, key, want)),
+                          s"$name/$metric|$groupBy at $key")
                     }
             }
         }

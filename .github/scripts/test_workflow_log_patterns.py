@@ -26,7 +26,8 @@ Two kinds of line come out of an sbt run and they behave differently:
 
 That second reason is about who wrote the line, not about `Test / fork`. An
 earlier version of this file said forking was what made it safe; `primaValidation`,
-which writes both reports pinned below, does not set `Test / fork` at all.
+which wrote the two solver reports once pinned here, did not set `Test / fork` at all.
+That module, its reports and their cases moved to the Prima repository.
 
 Getting that backwards in either direction is silent. Hence this.
 
@@ -115,14 +116,6 @@ SBT_SUMMARY_CI = (
     "Failed 0, Errors 0, Passed 10\x1b[0m\x1b[0J"
 )
 
-# Printed by the report program itself via `println`. sbt passes a program's
-# stdout through untouched, which is why `^` is safe on these and not on the
-# framework's own lines above. Captured locally; the workflow keeps its `|| cat`
-# fallback for the case where CI differs, so a wrong guess here degrades to
-# publishing the whole file rather than an empty one.
-LP_HEADER = "instance             size                   prima             ojalgo"
-MILP_HEADER = "instance           size              int prima     ojalgo"
-
 
 class Case:
     def __init__(self, workflow: str, pattern: str, matches: list[str], rejects: list[str], why: str):
@@ -161,20 +154,6 @@ CASES = [
         [MUNIT_SKIPPED_PLAIN] + MUNIT_SKIPPED_VARIANTS,
         [MUNIT_SUMMARY_CI, MUNIT_SUMMARY_PLAIN],
         "skipped cases exit 0 with a summary identical to a clean run, so they are counted separately",
-    ),
-    Case(
-        "ci.yml",
-        r"sed -n '/^instance /,$p' report.txt",
-        [LP_HEADER],
-        [],
-        "the LP table; the previous pattern wanted size and status on one line and no line has both",
-    ),
-    Case(
-        "ci.yml",
-        r"sed -n '/^instance /,$p' milp-report.txt",
-        [MILP_HEADER],
-        [],
-        "the MILP table",
     ),
 ]
 
@@ -300,9 +279,6 @@ def main() -> int:
     if "\x1b[" in MUNIT_SUMMARY_PLAIN:
         failures += 1
         print("FAIL  the plain summary sample is coloured, so the pair tests one case twice")
-    if "\x1b[" in LP_HEADER:
-        failures += 1
-        print("FAIL  the report sample is coloured; the forked-JVM assumption is wrong")
 
     failures += check_extractions()
 

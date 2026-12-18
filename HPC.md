@@ -1,5 +1,10 @@
 # Running Prima on Arrhenius
 
+> **Since this was written**, Prima has moved to its own repository,
+> [oluies/prima](https://github.com/oluies/prima), and noaidi takes it from Maven Central. The GPU stages below,
+> and the oracle-gap measurement, are Prima's work and continue there; the scale-out
+> stage is about noaidi's own workloads and still applies here.
+
 A plan, not a commitment. Nothing here has been executed — everything below is
 either quoted from NAISS documentation or derived from what this repository
 already does. Anything I could not verify is marked as an unknown rather than
@@ -18,7 +23,7 @@ and neither HIP nor SYCL is mentioned.
 
 ## Three findings that change the existing GPU plan
 
-**The float32 problem does not apply here.** `modules/prima-core/NOTES.md`
+**The float32 problem does not apply here.** [Prima's `NOTES.md`](https://github.com/oluies/prima/blob/main/modules/prima-core/NOTES.md)
 records that Cyfra is float32-only on every target, and concludes that mixed
 precision is a *prerequisite* for a GPU backend rather than a follow-up. That is
 a Vulkan/SPIR-V constraint, not a GPU one — Hopper has native, fast fp64. On
@@ -61,10 +66,10 @@ Get a JVM (see unknowns), build, run the full suite plus the Netlib corpus, and
 publish the third row of the oracle-gap table.
 
 Portability is better than it looks: `prima-core` has no third-party
-dependencies by construction, and jhdf, ojAlgo and upickle are pure Java. The
-only module with native code is `prima-cyfra`, whose LWJGL natives are x86_64 and
-macOS — and it is deliberately not in the aggregated build, so `sbt testFull`
-never touches it.
+dependencies by construction, and jhdf, ojAlgo and upickle are pure Java. In this
+build the one native dependency is DuckDB, whose JDBC driver bundles its own
+libraries; Prima's GPU backend, `prima-cyfra`, with its LWJGL natives, is in the Prima
+repository and not part of this build.
 
 Cost: about a day. No GPU allocation needed. It either confirms the port is
 portable or finds out cheaply that it is not.

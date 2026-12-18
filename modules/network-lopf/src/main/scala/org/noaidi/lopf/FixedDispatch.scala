@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.{ComponentTable, Network, Role}
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** A dispatch set point, which pins a variable the model would otherwise optimise.
   *

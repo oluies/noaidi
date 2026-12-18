@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.*
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** A budget on a generator's energy over the whole horizon.
   *

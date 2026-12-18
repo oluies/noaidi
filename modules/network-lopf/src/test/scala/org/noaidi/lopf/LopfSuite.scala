@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import java.nio.file.Files
 import org.noaidi.network.{CsvReader, Network, Topology}
-import org.noaidi.prima.{PdhgParams, RowExpansion, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, RowExpansion, SolveStatus}
 
 /** Dispatch against PyPSA's own optimisation results.
   *
@@ -911,9 +911,15 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
 
     val result = Sclopf.solve(n, Some(outages), params)
     assertEquals(result.status, SolveStatus.Optimal, s"${result.solution}")
+    // Up to the two solves' own accuracy, which is relative. Here the contingency rows do
+    // not bind and both optima are 19,800 -- 1.8e-7 apart at a 1e-10 solve -- while a 1e-9
+    // solve is good to about 2e-5 on that objective, in either direction. The absolute
+    // 1e-6 this was written with asked for more than the solve delivers, and passed on
+    // whichever side of the optimum PDHG's path happened to land.
+    val unsecured = Lopf.solve(n, params).objective
     assert(
-      result.objective >= Lopf.solve(n, params).objective - 1e-6,
-      "a secure dispatch cannot cost less than an unconstrained one",
+      result.objective >= unsecured - 10 * params.epsRel * math.max(1.0, math.abs(unsecured)),
+      s"a secure dispatch cannot cost less than an unconstrained one: ${result.objective} < $unsecured",
     )
   }
 

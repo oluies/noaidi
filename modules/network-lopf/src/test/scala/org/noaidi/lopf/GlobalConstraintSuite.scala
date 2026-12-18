@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import java.nio.file.Files
 import org.noaidi.network.Network
-import org.noaidi.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
 
 /** Global constraints beyond a CO2 cap: the other two types, and all three senses.
   *

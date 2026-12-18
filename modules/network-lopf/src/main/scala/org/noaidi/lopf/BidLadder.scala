@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.*
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** A rising bid curve for reservoir hydro, in place of one flat marginal cost.
   *
@@ -102,7 +102,7 @@ object BidLadder:
     *
     * `declare` is [[Lopf]]'s allocator, as for [[TerminalValue]]: the offset goes on the
     * column at declaration, since
-    * [[org.noaidi.prima.LpBuilder.objectiveCoefficient]] sets rather than adds and the
+    * [[io.github.oluies.prima.LpBuilder.objectiveCoefficient]] sets rather than adds and the
     * dispatch column beside it already carries `marginal_cost`.
     */
   def constrain(

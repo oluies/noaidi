@@ -10,7 +10,7 @@ import org.scalajs.dom.document
 
 import org.noaidi.network.*
 import org.noaidi.lopf.{BidLadder, HydroOps, Lopf, LopfResult, Stability}
-import org.noaidi.prima.{Pdhg, PdhgParams, SolveStatus}
+import io.github.oluies.prima.{Pdhg, PdhgParams, SolveStatus}
 
 /** The whole port running in a browser: a `Network`, the real `Lopf`, and Prima.
   *

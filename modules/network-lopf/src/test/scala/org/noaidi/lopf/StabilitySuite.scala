@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.Network
-import org.noaidi.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
 
 /** [[Stability]] against NordPSA's own `stability_constraints` callback.
   *

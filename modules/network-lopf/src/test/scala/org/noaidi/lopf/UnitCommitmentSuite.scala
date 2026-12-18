@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import java.nio.file.Files
 import org.noaidi.network.{CsvReader, Network}
-import org.noaidi.prima.{BnbParams, MilpStatus, PdhgParams}
+import io.github.oluies.prima.{BnbParams, MilpStatus, PdhgParams}
 
 /** Unit commitment against PyPSA's own mixed-integer solve.
   *

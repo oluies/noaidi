@@ -4,7 +4,7 @@ import java.time.format.DateTimeFormatter
 import java.time.{DayOfWeek, LocalDate, LocalDateTime}
 import java.time.temporal.TemporalAdjusters
 import org.noaidi.network.*
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** Operational limits on reservoir hydro, over calendar windows.
   *

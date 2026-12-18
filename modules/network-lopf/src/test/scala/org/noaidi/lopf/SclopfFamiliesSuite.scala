@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.Network
-import org.noaidi.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, Pdhg, RowExpansion, SolveStatus}
 
 /** The NordPSA families applied to a '''security-constrained''' dispatch.
   *

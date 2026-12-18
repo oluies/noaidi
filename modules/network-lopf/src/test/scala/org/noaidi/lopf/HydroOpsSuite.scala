@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import java.nio.file.Files
 import org.noaidi.network.Network
-import org.noaidi.prima.{PdhgParams, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, SolveStatus}
 
 /** NordPSA's reservoir behaviour against this port -- [[HydroOps]] and one family
   * that turned out to need none of it.
@@ -77,7 +77,7 @@ class HydroOpsSuite extends munit.FunSuite, NordPsaFixtures:
 
   private def solve(name: String): LopfResult =
     val key = stored(name)("network").str
-    Lopf.solve(variant(key), Lopf.Families(hydro = configOf(name)), org.noaidi.prima.Pdhg.Solver(params))
+    Lopf.solve(variant(key), Lopf.Families(hydro = configOf(name)), io.github.oluies.prima.Pdhg.Solver(params))
 
   /** Assert this port reaches the objective PyPSA reached on the same case. */
   private def agrees(name: String): LopfResult =
@@ -107,7 +107,7 @@ class HydroOpsSuite extends munit.FunSuite, NordPsaFixtures:
     assert(socReference("equivalent").bool, "the callback and the attribute disagree in PyPSA")
 
     val attribute = socReference("cases")("attribute")
-    val result = Lopf.solve(variant("soc-anchor"), org.noaidi.prima.Pdhg.Solver(params))
+    val result = Lopf.solve(variant("soc-anchor"), io.github.oluies.prima.Pdhg.Solver(params))
     assertEquals(result.status, SolveStatus.Optimal)
 
     val target = socReference("anchor")("target_mwh").num
@@ -150,8 +150,8 @@ class HydroOpsSuite extends munit.FunSuite, NordPsaFixtures:
       .mkString("\n") + "\n"
     val free = copiedWith(source, "soc-anchor",
       "storage_units-state_of_charge_set.csv" -> blanked)
-    val anchored = Lopf.solve(variant("soc-anchor"), org.noaidi.prima.Pdhg.Solver(params))
-    val loose    = Lopf.solve(free, org.noaidi.prima.Pdhg.Solver(params))
+    val anchored = Lopf.solve(variant("soc-anchor"), io.github.oluies.prima.Pdhg.Solver(params))
+    val loose    = Lopf.solve(free, io.github.oluies.prima.Pdhg.Solver(params))
 
     // Both against PyPSA's number, not against each other. `soc-anchor` is
     // `inflow450-cheap600` plus the one extra column -- byte-identical otherwise -- so

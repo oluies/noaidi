@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import java.nio.file.Files
-import org.noaidi.prima.{PdhgParams, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, SolveStatus}
 
 /** An `overnight_cost` annuitised over `lifetime` at `discount_rate`, against PyPSA's answer.
   *

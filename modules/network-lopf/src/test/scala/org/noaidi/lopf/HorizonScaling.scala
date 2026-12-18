@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import scala.collection.immutable.ListMap
 import org.noaidi.network.{Column, CsvReader, CsvWriter, Network, Schema, TimeSeries}
-import org.noaidi.prima.{Pdhg, PdhgParams, SolveStatus}
+import io.github.oluies.prima.{Pdhg, PdhgParams, SolveStatus}
 
 /** What a long horizon costs this solver, measured rather than extrapolated.
   *

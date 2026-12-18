@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import java.nio.file.Files
 import org.noaidi.network.{CsvReader, Network}
-import org.noaidi.prima.{PdhgParams, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, SolveStatus}
 
 /** `p_set` on a generator and on a controllable branch, against PyPSA's own answer.
   *

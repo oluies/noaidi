@@ -21,7 +21,6 @@ on:
     # repository and a full Scala.js link on every documentation commit is waste.
     paths:
       - 'modules/demo-js/**'
-      - 'modules/prima-core/**'
       - 'modules/network-model/**'
       - 'modules/network-pf/**'
       - 'modules/network-lopf/**'

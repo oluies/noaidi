@@ -1,6 +1,6 @@
 package org.noaidi.lopf
 
-import org.noaidi.prima.{LpProblem, LpSolution, LpSolver, Pdhg, PdhgParams, RowTranslation, SolveStatus, Unsafe}
+import io.github.oluies.prima.{LpProblem, LpSolution, LpSolver, Pdhg, PdhgParams, RowTranslation, SolveStatus}
 import org.noaidi.network.*
 import org.noaidi.pf.Branches
 import scala.collection.mutable

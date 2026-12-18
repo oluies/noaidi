@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import org.noaidi.network.*
-import org.noaidi.prima.LpBuilder
+import io.github.oluies.prima.LpBuilder
 
 /** How far a unit's output may move between consecutive snapshots.
   *

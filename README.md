@@ -14,7 +14,10 @@ interface is that this is a backend choice rather than a rewrite.
 
 ## Current state
 
-**Prima**, the LP solver, is implemented and validated. On top of it sit the L0
+**Prima**, the LP solver, is implemented and validated. It started here and now has its
+own repository, [oluies/prima](https://github.com/oluies/prima), with a Rust port and Python and JavaScript
+packages; this build takes it from Maven Central as `io.github.oluies:prima-core`. On top
+of it sit the L0
 network data model and the first two L2 physics modules — linear optimal power
 flow and linear power flow — each gated on golden-file comparison against a
 pinned PyPSA.
@@ -28,24 +31,17 @@ optimisation.
 
 | Module | What it is |
 | --- | --- |
-| `prima-core` | LP model, sparse matrix, kernel interface, restarted PDHG solver, branch-and-bound for MILP. No third-party dependencies. |
-| `prima-zio` | Effect boundary: solves on the blocking pool, cooperative interruption, ZStream fan-out over scenario sweeps. |
-| `prima-ojalgo` | ojAlgo behind the common solver interface — CPU fallback and correctness oracle. |
-| `prima-validation` | Prima against ojAlgo over a ladder of LP instances. |
-| `prima-model` | The modeling layer: named variables, linear expressions, duals in the caller's own row numbering. Solved by whichever backend it is handed. |
-| `prima-ortools` | OR-Tools behind the same solver interface: GLOP as a third oracle, and PDLP — the same algorithm Prima implements — as the reference its iteration counts are held to. Not in the root build — see below. |
-| `prima-mps` | MPS reader, for reaching the standard LP corpora. |
-| `prima-cyfra` | GPU backend: all eight `Kernels` operations on Vulkan through Cyfra, correct and far too slow. Not in the root build — see below. |
-| `prima-netlib` | Netlib LP corpus. Not in the root build; fetches on first run. |
+| Prima (dependency) | The LP solver: restarted PDHG, presolve with duals, branch-and-bound for MILP, and an ojAlgo backend used here in tests. Developed at [oluies/prima](https://github.com/oluies/prima); consumed from Maven Central as `prima-core` (JVM) and `prima-core_sjs1_3` (Scala.js), version `primaVersion` in `build.sbt`. |
 | `network-model` | L0: the PyPSA network data model and topology — schema-driven, round-tripping PyPSA's CSV directory format, single-period and multi-period alike. Ships PyPSA's standard line and transformer type library, which no network export contains. |
 | `network-lopf` | L2: linear optimal power flow with storage, stores, capacity expansion, delayed links and multi-investment periods, N-1 security-constrained LOPF, and unit commitment via Prima's branch-and-bound. |
 | `network-io` | L1: PyPSA's netCDF export, read into the same model the CSV reader produces. |
 | `network-pf` | L2: power flow — linear (one SPD solve per sub-network) and non-linear Newton-Raphson AC. No LP solver involved. |
 | `network-stats` | L3: PyPSA's `statistics` in SQL. Loads a solved result into an in-memory DuckDB and answers metrics as queries. A consumer of the solve — nothing below it knows it exists, and the cross-build is untouched. All nineteen metrics over every component including `Load` and branches at every one of their ports — a port past the second was refused by name until `multi-port-link` existed, a four-port electrolyser whose by-products are 160 of a 400 `supply` group and whose two hydrogen ports make it a transmission branch under PyPSA's any-two-ports rule; zeroing its two by-product efficiencies moves the objective from 8,850 to 15,650 — all seven grouping dimensions, per-period grouping, and a per-group determinacy measurement in the goldens so a metric over a degenerate optimum is skipped rather than compared — and that probe now tests at the consuming suite's own tolerance rather than at a 1e-2 absolute floor calibrated on megawatt-hours, which is what three accumulated patches were each working around; and the group floor is per metric rather than one absolute value, which is zero for the fourteen metrics that produce no solver artefact at all — measured — so a real group down to 4.96e-06 is now checked for presence instead of being suppressed by a floor placed for a cancellation residue in another metric. The last three read the bus marginal price, which is a DUAL, so the suite measures per network whether the prices themselves agree before comparing a metric built on them: below 1e-6 on 31 of the 39 goldens and a different vertex on the rest, up to 22.3; see [`docs/network-stats-design.md`](docs/network-stats-design.md). |
 
-1,152 tests pass in the aggregated build and 14 more in `prima-ortools`, which CI
-runs as a separate step, plus 48 in the opt-in Netlib module and 20 in
-`prima-cyfra`, which need hardware and a corpus no runner has.
+927 tests pass in the aggregated build. Prima's own suites -- the ojAlgo ladder, Netlib,
+OR-Tools and the GPU backend -- moved with it and run in [its repository](https://github.com/oluies/prima); the
+figures below were measured here, before the move.
+
 Against Netlib — the first oracle here independent of ojAlgo — 16 of 19 feasible
 instances solve to optimality, agreeing with the published optima to 2.2e-08 or
 better, and **none of the 29 infeasible instances is reported optimal**.
@@ -67,7 +63,7 @@ is the cell that would settle it — see [`HPC.md`](HPC.md).
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — how the pieces fit together and why.
 - [`HPC.md`](HPC.md) — a plan for running this on NAISS Arrhenius, and what it would change.
-- [`modules/prima-core/NOTES.md`](modules/prima-core/NOTES.md) — the numbers,
+- [Prima's `NOTES.md`](https://github.com/oluies/prima/blob/main/modules/prima-core/NOTES.md) — the numbers,
   the numerical caveats, and the known gaps.
 - [`docs/pypsa-and-noaidi.md`](docs/pypsa-and-noaidi.md) — the same constraint written
   in PyPSA's linopy and in this port, side by side, and what each stack is better at.
@@ -186,60 +182,26 @@ development is on 26. Nothing in the build sets a `--release` floor, so 21 is
 what is *tested* rather than what is enforced.
 
 ```bash
-sbt testFull                                                    # all modules
-sbt "primaValidation/Test/runMain org.noaidi.prima.validation.Report"  # cross-solver comparison
+sbt testFull          # all modules
+sbt crossJs           # link the Scala.js demo
 ```
 
 Use `testFull`, not `test`: under sbt 2 the `test` task is incremental and will
 report success having run nothing.
 
-The report prints the cross-solver ladder and then the mixed-precision
-comparison at two tolerance regimes, which give opposite answers — see the GPU
-findings above.
-
-### Running the OR-Tools backend
-
-`prima-ortools` is not aggregated into the root build either. `ortools-java`
-declares all five platforms' native libraries as runtime dependencies — around a
-hundred megabytes — because a Maven POM cannot say "whichever one this machine
-is". The module names the host's and excludes the rest, which is the same thing
-the LWJGL classifier does for `prima-cyfra`, but it is still a large native
-artifact to put in front of every build for one backend.
-
-```bash
-sbt primaOrtools/testFull
-```
-
-### Running the GPU backend
-
-`prima-cyfra` is deliberately **not** aggregated into the root build, so
-`sbt testFull` never touches it. It needs a Vulkan loader and an ICD at runtime,
-which no CI runner is guaranteed to have, and Cyfra is LGPL-2.1 where the rest
-of this build is Apache-2.0. Keeping it separate and opt-in contains both.
-
-On macOS:
-
-```bash
-brew install molten-vk vulkan-loader
-sbt primaCyfra/testFull
-```
-
-The module as configured targets **macOS on Apple Silicon**, which is where
-the spike was run. Everything host-specific is gated on the host in
-`build.sbt`, so another platform gets a build that compiles and simply has no
-Vulkan wiring, rather than one that fails at runtime in a way that looks like a
-missing driver.
-
-On **Linux** the LWJGL natives arrive transitively with Cyfra, so nothing needs
-adding to the build and the ICD is left to normal loader discovery. The
-classifier is added explicitly only on macOS on Apple Silicon, where it is not a
-default — which is what `build.sbt` gates on the host. On any **other** platform
-you would need the matching `natives-*` classifier as well as the ICD.
+The cross-solver report, the OR-Tools backend and the GPU backend are Prima's, and are
+built and run in [its repository](https://github.com/oluies/prima).
 
 ## Using the solver
 
+Prima is an ordinary dependency, so any sbt project can use it the way this one does:
+
 ```scala
-import org.noaidi.prima.*
+libraryDependencies += "io.github.oluies" %% "prima-core" % "0.1.0"
+```
+
+```scala
+import io.github.oluies.prima.*
 
 val b = LpProblem.builder(2)
 b.objectiveCoefficient(0, 2.0)
@@ -262,10 +224,10 @@ power-system constraints are naturally expressed; the builder converts to the
 equalities-then-inequalities standard form the solver needs and hands back the
 mapping required to read duals in the original numbering.
 
-Under ZIO:
+Under ZIO, with `prima-zio` added the same way:
 
 ```scala
-import org.noaidi.prima.zio.PrimaZio
+import io.github.oluies.prima.zio.PrimaZio
 
 PrimaZio.solve(problem)                     // Task[LpSolution], interruptible
 PrimaZio.solveAll(problems, parallelism = 8) // ZStream fan-out over a sweep

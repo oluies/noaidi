@@ -1,7 +1,7 @@
 # Prima in a browser
 
-`prima-core`, `network-model`, `network-pf` and `network-lopf`, compiled to JavaScript with
-Scala.js. The page builds a real `Network`, runs it through the real `Lopf.build`, and solves
+`network-model`, `network-pf` and `network-lopf`, compiled to JavaScript with Scala.js, with
+Prima's own Scala.js build (`prima-core_sjs1_3` from Maven Central; [oluies/prima](https://github.com/oluies/prima)). The page builds a real `Network`, runs it through the real `Lopf.build`, and solves
 it with Prima — no server in the loop.
 
 ![the demo](public/screenshot.png)
@@ -94,55 +94,33 @@ page does, and `Schema.fromJson` then parses the schema with the same code the J
 
 ## Cross-compilation, and what is actually checked
 
-`sbt crossJs` is the whole JavaScript half in one command. It does two different jobs and
-both are needed:
+`sbt crossJs` links the demo: `fullLinkJS` on `demoJs`, which covers `network-model`,
+`network-pf` and `network-lopf` transitively, against the published `prima-core_sjs1_3`.
+Linking is what fails on a JVM-only class the reachability analysis cannot drop; compiling
+alone does not, which is how the classpath resource in `StandardTypes` was found.
 
-- **`testFull` on the suites that can cross-compile** — 162 from `prima-core`, 20 from
-  `prima-mps`, **182 in total**, the same sources the JVM runs. This is what says the two
-  platforms give the same *answers*, which linking cannot. It includes the kernel contract
-  suite and its float32 case, which matters most here: Scala.js implements `Float`
-  arithmetic through `Math.fround`, so that is the likeliest place for the platforms to
-  disagree.
-- **`fullLinkJS` on `demoJs`** — which covers `prima-core`, `network-model`, `network-pf`
-  and `network-lopf` transitively. Linking is what fails on a JVM-only class the
-  reachability analysis cannot drop; compiling alone does not, which is how the classpath
-  resource in `StandardTypes` was found.
-- **`compile` on `primaModelJs`**, and that is the remaining gap rather than a check.
-  Nothing links that project, and linking it on its own would prove nothing either: the
-  reachability analysis starts from a main or an export, and a library has neither. So
-  `prima-model` is compile-checked only, and it is also the module with no JS tests — the
-  one ported module with neither.
+What it no longer does is run Prima's suites on JavaScript. Those cross-compiled suites --
+the kernel contract and its float32 case, which matters most here because Scala.js
+implements `Float` arithmetic through `Math.fround` -- moved with Prima and run in
+[its repository](https://github.com/oluies/prima), against the same Scala.js artifact this page links.
 
-`testFull` rather than `test`, because under sbt 2 `test` is incremental and will report
-success having run nothing — written with `test` first and it printed `Passed: Total 0`
-twice. CI asserts a floor on the count for the same reason.
-
-Two modules run no tests on JavaScript and the reasons differ. `prima-model`'s only suite
-compares Prima against ojAlgo, a Java solver, so it has nothing to cross-run; the build
-deliberately does *not* point its test sources at an empty set, because a project that runs
-zero tests and reports success is worse than one that visibly has none. `network-pf` and
-`network-lopf` read fixtures from `reference/goldens`, which a browser has no filesystem to
-reach — porting those would mean bundling the fixtures, and the demo already exercises the
-same code end to end.
-
-`VectorKernelsSuite` is excluded on JavaScript because it names the SIMD backend, which is
-the one file the compile excludes. It was split out of `KernelsSuite.scala` for exactly that:
-excluding the whole file took `ScalaKernelsSuite` and `Float32KernelsSuite` with it, and
-those are the contract itself.
+`network-pf` and `network-lopf` run no tests on JavaScript: they read fixtures from
+`reference/goldens`, which a browser has no filesystem to reach. Porting those would mean
+bundling the fixtures, and the demo already exercises the same code end to end.
 
 ## Which modules are ported
 
 | ported | not ported, and why |
 | --- | --- |
-| `prima-core` | `network-io` — HDF5 through `jhdf`, and no filesystem to point it at |
-| `prima-model` | `prima-ojalgo` — wraps a Java solver |
-| `prima-mps` | `prima-ortools` — wraps a native one |
-| `network-model` | `prima-cyfra` — a Vulkan backend |
-| `network-pf` | `prima-netlib`, `prima-validation` — file-based benchmark suites |
-| `network-lopf` | `prima-zio` — could be, and is left out because nothing here is effectful |
+| `network-model` | `network-io` — HDF5 through `jhdf`, and no filesystem to point it at |
+| `network-pf` | `network-stats` — DuckDB is a native library |
+| `network-lopf` | |
+
+Prima's own Scala.js modules (`prima-core`, `prima-model`, `prima-mps`) are built and
+published from its repository.
 
 Not a `crossProject`: that moves every source file into a `.jvm`/`.js` layout and touches
-every module depending on these six. The JS projects point `unmanagedSourceDirectories` at
+every module depending on these three. The JS projects point `unmanagedSourceDirectories` at
 the existing sources instead, so there is one copy of the code and the JVM build is
 untouched.
 

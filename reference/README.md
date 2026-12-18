@@ -175,3 +175,20 @@ an unmeetable target.
 Pinned at PyPSA 1.4.0 (pandas 3.0.6, numpy 2.5.4, Python 3.14). Note the migration brief
 cites PyPSA 0.30.2 documentation; 1.x reorganised the component API, so the
 schema here is the authority for what the port targets.
+
+## Prima in place of HiGHS
+
+`test_prima_solver.py` builds every golden network with the generator's own builders, solves it
+with [Prima](https://github.com/oluies/prima) through `prima_lp.linopy` -- PyPSA's model, Prima's
+answer, PyPSA's post-processing -- and compares with what HiGHS recorded here: the objective
+always, and dispatch, flows and prices where the determinacy record says they are unique.
+
+```bash
+uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]"
+./reference/.venv/bin/python reference/test_prima_solver.py            # every network
+./reference/.venv/bin/python reference/test_prima_solver.py scigrid-de # or some
+```
+
+All 42 networks with a recorded optimum agree. The file says where the comparison stops and
+why: faces of optima are skipped rather than compared, a mixed-integer network has no prices
+from branch-and-bound, and one network's prices are a face the determinacy probe misses.

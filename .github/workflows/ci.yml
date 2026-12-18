@@ -290,6 +290,49 @@ jobs:
         if: matrix.java == '25'
         run: sbt --server --batch 'set ThisBuild / scalacOptions += "-Werror"; crossJs'
 
+  # Prima in place of HiGHS on every golden network: PyPSA builds each model, Prima solves it
+  # through `prima_lp.linopy`, and PyPSA's own post-processing runs on the answer, which is
+  # compared with what HiGHS recorded in `reference/goldens/results`. See
+  # `reference/test_prima_solver.py` for what is compared and what is not, and why.
+  #
+  # PyPSA at the pinned version, so a difference is Prima's and not upstream drift -- that is
+  # `pypsa-drift.yml`'s question. `prima-lp` from Prima's repository at a fixed commit until
+  # a release carries `prima_lp.linopy`; pip builds it with the runner's Rust toolchain.
+  prima-vs-highs:
+    name: Prima against HiGHS on the goldens
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PRIMA_REF: 7974e5d8f88aa4a9aea3b5d6c11196b51e153866  # oluies/prima#20, prima_lp.linopy
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install the pinned PyPSA and prima-lp
+        run: |
+          set -euo pipefail
+          pinned=$(python3 -c "import json; print(json.load(open('reference/goldens/manifest.json'))['versions']['pypsa'])")
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --upgrade pip
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pypsa==$pinned" highspy \
+            "prima-lp[pypsa] @ git+https://github.com/oluies/prima@${PRIMA_REF}#subdirectory=rust/prima-py"
+      - name: Solve every golden network with Prima
+        run: |
+          set -uo pipefail
+          # The suite's status is kept rather than allowed to end the step, so the summary
+          # below is written on a failure too -- which is when it is read.
+          status=0
+          "$RUNNER_TEMP/venv/bin/python" reference/test_prima_solver.py > prima-vs-highs.log 2>&1 || status=$?
+          grep -E '^(ok|FAIL)|notices|agree|Error|Traceback' prima-vs-highs.log | tee prima-vs-highs.txt || true
+          {
+            echo "## Prima against HiGHS on the goldens"
+            echo '```'
+            cat prima-vs-highs.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
   # The lane-count question, which no machine here can answer.
   #
   # `VectorKernels` was measured on Apple Silicon, where `SPECIES_PREFERRED` is

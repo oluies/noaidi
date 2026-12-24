@@ -207,14 +207,22 @@ object UnitCommitment:
     // network with any branch -- without flows, import and export are silently
     // deleted and a multi-bus network comes back either spuriously infeasible or
     // with a schedule far more expensive than the real one.
+    //
+    // Who sits on which bus is resolved once, before the loop, rather than by scanning every
+    // generator and load at every (snapshot, bus): that scan is O(snapshots x buses x
+    // entities). `groupBy` keeps table order within a bus, so each row's terms and each
+    // demand's summands come out in the order the scan gave them.
+    val generatorsOnBus = generators.ids.groupBy(id => generators.string("bus", id))
+    val loads           = network.table("Load")
+    val loadsOnBus      = loads.map(l => l.ids.groupBy(id => l.string("bus", id)))
     snapshots.foreach { t =>
       buses.foreach { bus =>
-        val terms = generators.ids
-          .filter(id => generators.string("bus", id) == bus)
+        val terms = generatorsOnBus
+          .getOrElse(bus, IndexedSeq.empty)
           .map(id => (columns(("p", id, t)), 1.0))
-        val demand = network
-          .table("Load")
-          .map(l => l.ids.filter(id => l.string("bus", id) == bus).map(l.valueAt("p_set", _, t)).sum)
+        val demand = loads
+          .zip(loadsOnBus)
+          .map((l, byBus) => byBus.getOrElse(bus, IndexedSeq.empty).map(l.valueAt("p_set", _, t)).sum)
           .getOrElse(0.0)
         if terms.nonEmpty || demand != 0.0 then builder.equalityConstraint(terms, demand)
       }

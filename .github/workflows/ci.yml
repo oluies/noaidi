@@ -187,7 +187,31 @@ jobs:
         with:
           distribution: ${{ matrix.distribution || 'temurin' }}
           java-version: ${{ matrix.java }}
-          cache: sbt
+
+      # sbt's dependency and launcher caches, in place of setup-java's `cache: sbt`, as in
+      # oluies/prima#24. That one restores only on an exact match of a hash over the build
+      # files and has no fallback, so any change to build.sbt or project/ starts every sbt job
+      # cold at once -- and the burst draws HTTP 429 from Maven Central: on #171 the JDK 28-ea
+      # leg failed fetching sbt-2.1.3.pom before compiling anything. `restore-keys` falls back
+      # to the newest cache of the same job and JDK, so a changed build downloads only what
+      # changed.
+      #
+      # Keyed per job and JDK: the JDK picks the ojAlgo line (build.sbt), and the jobs resolve
+      # different modules, so a shared key would restore one leg's set into another and never
+      # save the difference. `~/.cache/sbt/boot` is where sbt 2's launcher keeps its jar and
+      # sbtn; sbt itself resolves through coursier. `~/.cache/sbt` as a whole is left out on
+      # purpose: on Linux sbt 2 keeps its action cache there too (`$XDG_CACHE_HOME/sbt`, else
+      # `~/.cache/sbt`, as sbt.internal.SysProp resolves it), and restoring that would let
+      # `testFull` replay results instead of running the tests (see count_tests.sh).
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.ivy2/cache
+            ~/.sbt
+            ~/.cache/sbt/boot
+          key: sbt-${{ runner.os }}-${{ github.job }}-jdk${{ matrix.java }}-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
+          restore-keys: sbt-${{ runner.os }}-${{ github.job }}-jdk${{ matrix.java }}-
 
       # The sbt version itself comes from project/build.properties; this only
       # installs the runner script that reads it.
@@ -421,7 +445,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: sbt
+
+      # As in the test job (ci.yml): a fallback-capable cache in place of `cache: sbt`.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.ivy2/cache
+            ~/.sbt
+            ~/.cache/sbt/boot
+          key: sbt-${{ runner.os }}-${{ github.job }}-jdk25-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
+          restore-keys: sbt-${{ runner.os }}-${{ github.job }}-jdk25-
 
       - uses: sbt/setup-sbt@v1
 

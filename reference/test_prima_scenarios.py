@@ -63,19 +63,11 @@ SLOW = {"scigrid-de"}
 
 INFEASIBLE = {"infeasible", "infeasible_or_unbounded"}
 
-#: Scenarios where Prima is known to disagree, with what it does instead. Strict: one that
-#: starts to agree fails the run, so the entry is removed once the cause is fixed.
-#:
-#: Infeasible LPs that presolve hides. Each original is certified infeasible in 5-42k
-#: iterations with presolve off. Presolve turns 16-56 singleton rows into column bounds, and
-#: on what is left PDHG's primal weight grows to ~1e38, `x` freezes, and the dual iterate's
-#: direction stalls at a Farkas residual of 1e-5 to 1e-3 -- short of the 1e-8 asked -- up to
-#: the iteration limit, 10M included. The reduced problem is still infeasible: presolve is
-#: exact here, the certificate is what never closes. oluies/prima#27.
-KNOWN = {
-    (name, "load-extreme"): "Prima iteration_limit"
-    for name in ("tech-capacity-limit", "growth-limit", "store-per-period", "store-bank")
-}
+#: Scenarios where Prima is known to disagree, as {(network, scenario): what it does instead}.
+#: Strict: one that starts to agree fails the run, so the entry is removed once the cause is
+#: fixed. Empty since Prima 0.2.0, whose fix for oluies/prima#27 -- presolve hid infeasibility
+#: on four hundredfold-load networks -- made the last four agree.
+KNOWN: dict[tuple[str, str], str] = {}
 
 
 # --- Scenarios -------------------------------------------------------------------------------

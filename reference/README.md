@@ -205,6 +205,7 @@ duality gap, so the check does not depend on two solvers breaking ties alike.
 ./reference/.venv/bin/python reference/test_prima_scenarios.py store-bank congested
 ```
 
-283 of 287 agree. The other four are hundredfold-load networks with nothing to build: HiGHS
-proves them infeasible, Prima runs to its iteration limit, but only with presolve on. They are
-listed in `KNOWN`, strictly, so fixing the cause fails the run until the entries go.
+All 287 agree. Before Prima 0.2.0, four did not: hundredfold-load networks with nothing to
+build, which HiGHS proves infeasible and Prima, with presolve on, ran to its iteration limit
+(oluies/prima#27). A scenario known to disagree goes in `KNOWN`, strictly: once it agrees, the
+run fails until the entry is removed.

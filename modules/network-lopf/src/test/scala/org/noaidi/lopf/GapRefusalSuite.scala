@@ -389,3 +389,66 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     assert(failure.getMessage.contains("investment_periods.objective"),
       s"the message does not name the column: ${failure.getMessage}")
   }
+
+  // ---- Read by PyPSA 1.4.0's optimiser and by nothing here (#178, #182, #183, #184, #187) ---
+  //
+  // Each was a different answer reported as `Optimal` before `Ignored` and `activeBounds`
+  // refused it. The worked examples are on the issues; what these assert is the refusal, and
+  // the cases after them that it stops exactly where PyPSA's own reading does.
+
+  // `sign`, which PyPSA multiplies into the bus balance. A generator's default is +1 and a
+  // load's is -1, so each is set to the other's.
+  refuses("a generator with a non-default sign", "sign") {
+    mutate("ac-dc-dispatch", "generators.csv", setColumn(_, "sign", "-1.0"))
+  }
+  refuses("a load with a non-default sign", "sign") {
+    mutate("ac-dc-dispatch", "loads.csv", setColumn(_, "sign", "1.0"))
+  }
+  refuses("a storage unit with a non-default sign", "sign") {
+    mutate("storage-cycle", "storage_units.csv", setColumn(_, "sign", "-1.0"))
+  }
+  refuses("a store with a non-default sign", "sign") {
+    mutate("store-bank", "stores.csv", setColumn(_, "sign", "-1.0"))
+  }
+
+  // A fixed capacity on an extendable asset, which `define_fixed_nominal_constraints` pins.
+  refuses("an extendable generator with p_nom_set", "p_nom_set") {
+    mutate("ac-dc-meshed", "generators.csv", setColumn(_, "p_nom_set", "100.0"))
+  }
+  refuses("an extendable line with s_nom_set", "s_nom_set") {
+    mutate("ac-dc-meshed", "lines.csv", setColumn(_, "s_nom_set", "500.0"))
+  }
+
+  // A voltage-angle limit, which bounds a branch's flow.
+  refuses("an AC line with a finite v_ang_max", "v_ang_max") {
+    mutate("ac-dc-dispatch", "lines.csv", setColumn(_, "v_ang_max", "5.0"))
+  }
+  refuses("a transformer with a finite v_ang_max", "v_ang_max") {
+    mutate("transformer-taps", "transformers.csv", setColumn(_, "v_ang_max", "5.0"))
+  }
+
+  // The deprecated per-bus carrier limits, read from any `nom_min_*`/`nom_max_*` column.
+  refuses("a per-bus carrier capacity limit", "nom_max_wind") {
+    mutate("ac-dc-meshed", "buses.csv", setColumn(_, "nom_max_wind", "50"))
+  }
+
+  // A per-unit minimum above the maximum, which used to be swapped into a range.
+  refuses("a fixed generator whose p_min_pu is above its p_max_pu", "lower bound") {
+    mutate("ac-dc-dispatch", "generators.csv",
+           text => setColumn(setColumn(text, "p_min_pu", "0.6"), "p_max_pu", "0.4"))
+  }
+
+  test("the attributes PyPSA ignores, and the defaults, are not refused") {
+    assume(available, "goldens missing")
+    // A default `sign`, written out: +1 on a generator and -1 on a load.
+    Lopf.build(mutateAll("ac-dc-dispatch",
+                         "generators.csv" -> (setColumn(_, "sign", "1.0")),
+                         "loads.csv"      -> (setColumn(_, "sign", "-1.0")))): Unit
+    // `p_nom_set` on a fixed asset: PyPSA's constraint selects a capacity variable, which a
+    // fixed asset does not have.
+    Lopf.build(mutate("ac-dc-dispatch", "generators.csv", setColumn(_, "p_nom_set", "100.0"))): Unit
+    // `v_ang_min`, deprecated and ignored upstream; `v_ang_max` applies symmetrically.
+    Lopf.build(mutate("ac-dc-dispatch", "lines.csv", setColumn(_, "v_ang_min", "-5.0"))): Unit
+    // A per-bus limit column that is present and empty everywhere sets nothing.
+    Lopf.build(mutate("ac-dc-meshed", "buses.csv", setColumn(_, "nom_max_wind", ""))): Unit
+  }

@@ -187,7 +187,9 @@ class SchemaSweepSuite extends munit.FunSuite:
     assert(quoted.sizeIs >= 100, s"only ${quoted.size} quoted names in the sources")
     assertEquals(
       suffixes,
-      Set("_extendable", "_max", "_min", "_mod"),
+      // `_set` since `Ignored.rejectNominalSet` reads `${attribute}_set` over the same three
+      // stems, which names `e_nom_set`, `p_nom_set` and `s_nom_set` -- all real, none invented.
+      Set("_extendable", "_max", "_min", "_mod", "_set"),
       "the set of interpolated attribute suffixes moved; the resolution above needs rechecking",
     )
     // The other half of the same resolution, and the half that was missing.
@@ -356,7 +358,6 @@ object SchemaSweepSuite:
       "Process.maintenance_duration",
       "Process.maintenance_events",
       "Process.maintenance_pu",
-      "Process.p_nom_set",
       "Process.rate0",
       "Process.rate1",
       "Process.terrain_factor",
@@ -388,25 +389,20 @@ object SchemaSweepSuite:
       // PyPSA's own optimiser, so there is no value of it that makes PyPSA and
       // this port disagree. Each was checked against the pinned install rather
       // than inferred from the documentation.
-      ruled(
-        Inert,
-        "a target capacity for PyPSA's own heuristics; its optimiser never reads it",
-      )(
-        "Generator.p_nom_set",
-        "Line.s_nom_set",
-        "Link.p_nom_set",
-        "StorageUnit.p_nom_set",
-        "Store.e_nom_set",
-        "Transformer.s_nom_set",
-      ) ++
+      // The six `{p,s,e}_nom_set` rulings that were here said PyPSA's optimiser never reads
+      // them. It does: `define_fixed_nominal_constraints` pins an extendable asset's capacity
+      // to a finite one (#182). `Ignored.rejectNominalSet` refuses that case now, which is how
+      // the sweep caught the ruling, along with `Process.p_nom_set` above.
       ruled(
         Inert,
         "scales a length-based capital cost in PyPSA's cost helpers, not in the LP it builds",
       )("Line.terrain_factor", "Link.terrain_factor") ++
+      // `v_ang_max` was ruled here too and went stale with the move to PyPSA 1.4.0, which added
+      // `define_voltage_angle_constraints`: `Ignored.rejectAngleLimit` refuses it now (#183).
       ruled(
         Inert,
-        "a voltage-angle bound PyPSA's linear optimiser does not constrain on",
-      )("Line.v_ang_min", "Line.v_ang_max", "Transformer.v_ang_min", "Transformer.v_ang_max") ++
+        "deprecated in PyPSA 1.4.0 and ignored; v_ang_max applies symmetrically instead",
+      )("Line.v_ang_min", "Transformer.v_ang_min") ++
       ruled(
         Inert,
         "a desired voltage band; neither the LOPF nor the Newton-Raphson solve bounds on it, " +

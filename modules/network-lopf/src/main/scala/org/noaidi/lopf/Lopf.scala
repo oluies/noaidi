@@ -162,6 +162,10 @@ object Lopf:
     // refusal, piecewise costs, is in `CsvReader` -- that one is a file rather
     // than a value, and the reader is what meets it.
     Cycles.rejectOptimisableShift(network, m => throw new UnsupportedNetwork(m))
+    // PyPSA 1.4.0 reads these and nothing here did, so each was a different answer reported
+    // as `Optimal`: `sign`, a fixed `_nom_set` capacity, `v_ang_max`, and the per-bus
+    // carrier limits. See `Ignored`.
+    Ignored.reject(network, m => throw new UnsupportedNetwork(m))
 
     val snapshots = network.snapshots.indices
     if snapshots.isEmpty then throw new UnsupportedNetwork("network has no snapshots")
@@ -247,10 +251,22 @@ object Lopf:
       * one for one. The bound replaces `p_min_pu` as well as `p_max_pu` -- a
       * must-run unit that does not exist yet must be off, not at its floor.
       */
+    // A lower bound above the upper one is refused rather than swapped (#184). The swap made
+    // `p_min_pu` above `p_max_pu` -- an outage written as `p_max_pu = 0` under a must-run
+    // floor, say -- into a unit that produces up to its floor during the outage, `Optimal`,
+    // where PyPSA's LP is infeasible; and on a storage unit with a positive `p_min_pu` it made
+    // the charging column negative, a second way to discharge. Only for an active asset: an
+    // inactive one is pinned to zero, as PyPSA masks it.
     def activeBounds(table: ComponentTable, id: String, t: Int, lo: Double, hi: Double)
         : (Double, Double) =
-      if Periods.activeAt(network, table, id, t) then (math.min(lo, hi), math.max(lo, hi))
-      else (0.0, 0.0)
+      if !Periods.activeAt(network, table, id, t) then (0.0, 0.0)
+      else if lo > hi then
+        throw new UnsupportedNetwork(
+          s"${table.spec.name} '$id' at snapshot ${network.snapshots(t)} has a lower bound of " +
+            s"$lo above its upper bound of $hi (a per-unit minimum above the maximum), which " +
+            "makes PyPSA's LP infeasible there"
+        )
+      else (lo, hi)
 
     snapshots.foreach { t =>
       // The objective weighting scales this snapshot's cost. It is not
@@ -396,7 +412,7 @@ object Lopf:
           // PyPSA masks `Store-e` and `Store-p` by the activity window. The
           // energy column is the one that matters -- an unmasked store carries
           // charge across a boundary it does not exist over.
-          val (eLo, eHi) = activeBounds(store, id, t, math.min(lo, hi), math.max(lo, hi))
+          val (eLo, eHi) = activeBounds(store, id, t, lo, hi)
           declare(Stores.Energy, id, t, eLo, eHi,
                   store.valueAt("marginal_cost_storage", id, t) * weight): Unit
           val (pLo, pHi) =

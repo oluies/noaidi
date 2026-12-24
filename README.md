@@ -31,7 +31,7 @@ optimisation.
 
 | Module | What it is |
 | --- | --- |
-| Prima (dependency) | The LP solver: restarted PDHG, presolve with duals, branch-and-bound for MILP, and an ojAlgo backend used here in tests. Developed at [oluies/prima](https://github.com/oluies/prima); consumed from Maven Central as `prima-core` (JVM) and `prima-core_sjs1_3` (Scala.js), version `primaVersion` in `build.sbt`. |
+| Prima (dependency) | The LP solver: restarted PDHG, presolve with duals, branch-and-bound for MILP, and an ojAlgo backend used here in tests. Developed at [oluies/prima](https://github.com/oluies/prima); consumed from Maven Central as `prima-core` (JVM) and `prima-core_sjs1_3` (Scala.js), version `primaVersion` in `build.sbt`, which also selects the `prima-lp` release from PyPI that CI compares with HiGHS. |
 | `network-model` | L0: the PyPSA network data model and topology — schema-driven, round-tripping PyPSA's CSV directory format, single-period and multi-period alike. Ships PyPSA's standard line and transformer type library, which no network export contains. |
 | `network-lopf` | L2: linear optimal power flow with storage, stores, capacity expansion, delayed links and multi-investment periods, N-1 security-constrained LOPF, and unit commitment via Prima's branch-and-bound. |
 | `network-io` | L1: PyPSA's netCDF export, read into the same model the CSV reader produces. |

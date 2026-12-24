@@ -300,27 +300,44 @@ jobs:
   # same run, holding Prima's answer to its own optimality certificate. About 4.5 minutes
   # locally, hence the timeout.
   #
-  # PyPSA at the pinned version, so a difference is Prima's and not upstream drift -- that is
-  # `pypsa-drift.yml`'s question. `prima-lp` from PyPI at the same version as `primaVersion`
-  # in build.sbt, so the Python and the Scala side test the same Prima.
+  # PyPSA at the pinned version, and HiGHS and linopy at fixed ones, so a difference is
+  # Prima's and not upstream drift -- that is `pypsa-drift.yml`'s question. HiGHS and linopy
+  # move by hand, here and in the recipes in reference/README.md and test_prima_solver.py:
+  # a new linopy can change how `model.matrices` reports senses and duals, which both
+  # checks read. `prima-lp` from PyPI at `primaVersion` in build.sbt, so the Python and the
+  # Scala side test the same Prima -- which means a Prima bump also needs that version on
+  # PyPI, not only on Maven Central.
   prima-vs-highs:
     name: Prima against HiGHS on the goldens
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      HIGHSPY_VERSION: "1.16.1"
+      LINOPY_VERSION: "0.10.1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - name: Install the pinned PyPSA and prima-lp
+        id: install
         run: |
           set -euo pipefail
           pinned=$(python3 -c "import json; print(json.load(open('reference/goldens/manifest.json'))['versions']['pypsa'])")
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --upgrade pip
-          prima=$(sed -n 's/^val primaVersion *= *"\(.*\)"/\1/p' build.sbt)
-          test -n "$prima"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pypsa==$pinned" highspy "prima-lp[pypsa]==$prima"
+          # The quoted value only: a trailing comment such as `// scala-steward:off` stays out.
+          prima=$(sed -n 's/^val primaVersion *= *"\([^"]*\)".*/\1/p' build.sbt)
+          if [ -z "$prima" ]; then
+            echo "::error file=build.sbt::no 'val primaVersion = \"...\"' line for ci.yml to read"
+            exit 1
+          fi
+          if ! "$RUNNER_TEMP/venv/bin/pip" install --quiet "pypsa==$pinned" \
+              "highspy==$HIGHSPY_VERSION" "linopy==$LINOPY_VERSION" "prima-lp[pypsa]==$prima"; then
+            echo "::error file=build.sbt::could not install prima-lp $prima with PyPSA $pinned, highspy $HIGHSPY_VERSION and linopy $LINOPY_VERSION -- a new Prima has to be on PyPI as well as on Maven Central"
+            exit 1
+          fi
+          echo "Prima $prima, PyPSA $pinned, highspy $HIGHSPY_VERSION, linopy $LINOPY_VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Solve every golden network with Prima
         run: |
           set -uo pipefail
@@ -336,9 +353,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
-      # Run whether or not the goldens passed: the two answer different questions.
+      # Run whether or not the goldens passed, as the two answer different questions -- but not
+      # after a failed install, where it could only report a missing module.
       - name: Solve every golden network's scenarios with HiGHS and Prima
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           set -uo pipefail
           status=0

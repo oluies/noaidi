@@ -63,7 +63,10 @@ SLOW = {"scigrid-de"}
 
 INFEASIBLE = {"infeasible", "infeasible_or_unbounded"}
 
-#: Scenarios where Prima is known to disagree, as {(network, scenario): what it does instead}.
+#: Scenarios where Prima is known to disagree, as {(network, scenario): fragment}, where the
+#: fragment has to occur in one of the problems `check` reports -- for a problem reported as
+#: "HiGHS infeasible, Prima iteration_limit", the fragment "Prima iteration_limit". A
+#: description in other words never matches, and the run reports the scenario as failing.
 #: Strict: one that starts to agree fails the run, so the entry is removed once the cause is
 #: fixed. Empty since Prima 0.2.0, whose fix for oluies/prima#27 -- presolve hid infeasibility
 #: on four hundredfold-load networks -- made the last four agree.

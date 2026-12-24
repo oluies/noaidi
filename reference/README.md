@@ -184,7 +184,8 @@ answer, PyPSA's post-processing -- and compares with what HiGHS recorded here: t
 always, and dispatch, flows and prices where the determinacy record says they are unique.
 
 ```bash
-uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]"
+# prima-lp at `primaVersion` in build.sbt, highspy and linopy as CI pins them (ci.yml)
+uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]==0.2.0" "highspy==1.16.1" "linopy==0.10.1"
 ./reference/.venv/bin/python reference/test_prima_solver.py            # every network
 ./reference/.venv/bin/python reference/test_prima_solver.py scigrid-de # or some
 ```
@@ -205,7 +206,7 @@ duality gap, so the check does not depend on two solvers breaking ties alike.
 ./reference/.venv/bin/python reference/test_prima_scenarios.py store-bank congested
 ```
 
-All 287 agree. Before Prima 0.2.0, four did not: hundredfold-load networks with nothing to
-build, which HiGHS proves infeasible and Prima, with presolve on, ran to its iteration limit
-(oluies/prima#27). A scenario known to disagree goes in `KNOWN`, strictly: once it agrees, the
+All 287 agree. Before Prima 0.2.0, four did not: hundredfold-load networks with nothing that
+can be built to meet the load, which HiGHS proves infeasible and Prima, with presolve on, ran
+to its iteration limit ([oluies/prima#27](https://github.com/oluies/prima/issues/27)). A scenario known to disagree goes in `KNOWN`, strictly: once it agrees, the
 run fails until the entry is removed.

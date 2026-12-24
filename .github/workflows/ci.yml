@@ -295,13 +295,18 @@ jobs:
   # compared with what HiGHS recorded in `reference/goldens/results`. See
   # `reference/test_prima_solver.py` for what is compared and what is not, and why.
   #
+  # Then the same networks off their recorded points: `reference/test_prima_scenarios.py`
+  # perturbs each into seven scenarios and solves every one with HiGHS and with Prima in the
+  # same run, holding Prima's answer to its own optimality certificate. About 4.5 minutes
+  # locally, hence the timeout.
+  #
   # PyPSA at the pinned version, so a difference is Prima's and not upstream drift -- that is
   # `pypsa-drift.yml`'s question. `prima-lp` from Prima's repository at a fixed commit until
   # a release carries `prima_lp.linopy`; pip builds it with the runner's Rust toolchain.
   prima-vs-highs:
     name: Prima against HiGHS on the goldens
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       PRIMA_REF: 7974e5d8f88aa4a9aea3b5d6c11196b51e153866  # oluies/prima#20, prima_lp.linopy
     steps:
@@ -329,6 +334,21 @@ jobs:
             echo "## Prima against HiGHS on the goldens"
             echo '```'
             cat prima-vs-highs.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      # Run whether or not the goldens passed: the two answer different questions.
+      - name: Solve every golden network's scenarios with HiGHS and Prima
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          status=0
+          "$RUNNER_TEMP/venv/bin/python" reference/test_prima_scenarios.py > prima-scenarios.log 2>&1 || status=$?
+          grep -E '^(ok|known|FAIL)|notices|agree|Error|Traceback' prima-scenarios.log | tee prima-scenarios.txt || true
+          {
+            echo "## Prima against HiGHS on perturbed scenarios"
+            echo '```'
+            cat prima-scenarios.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

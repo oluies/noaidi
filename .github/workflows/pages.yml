@@ -51,7 +51,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: sbt
+
+      # As in the test job (ci.yml): a fallback-capable cache in place of `cache: sbt`.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.ivy2/cache
+            ~/.sbt
+            ~/.cache/sbt/boot
+          key: sbt-${{ runner.os }}-${{ github.job }}-jdk21-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
+          restore-keys: |
+            sbt-${{ runner.os }}-${{ github.job }}-jdk21-
+            sbt-${{ runner.os }}-${{ github.job }}-
+            sbt-${{ runner.os }}-
       - uses: sbt/setup-sbt@v1
 
       # Keyed over every module rather than the five the demo links, on purpose. A key that

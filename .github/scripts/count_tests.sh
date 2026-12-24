@@ -35,11 +35,10 @@
 #     it diagnosable.
 #   - A replay means the tests did not execute in this job. They executed when
 #     the cache entry was made, for inputs that hash the same, which is why this
-#     is accepted rather than failed. Whether `setup-java`'s `cache: sbt` can
-#     let one JDK leg of a matrix replay another's results is *not established*;
-#     if it can, a matrix leg could report a pass having run nothing under its
-#     own JDK. That is worth settling against the action's own cache key before
-#     leaning on the matrix.
+#     is accepted rather than failed. In CI no leg can replay another's results:
+#     the sbt cache restored there (ci.yml, the test job) leaves out
+#     `~/.cache/sbt`, where sbt 2 keeps its action cache on Linux, so every run
+#     starts with an empty one -- whichever leg's downloads it restores.
 
 #
 # ==sbt 2.1==

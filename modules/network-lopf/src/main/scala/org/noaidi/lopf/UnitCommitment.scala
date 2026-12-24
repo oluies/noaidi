@@ -208,9 +208,10 @@ object UnitCommitment:
     // deleted and a multi-bus network comes back either spuriously infeasible or
     // with a schedule far more expensive than the real one.
     //
-    // Who sits on which bus is resolved once, as in `Lopf.build`'s bus balance, rather than
-    // by scanning every generator and load at every (snapshot, bus). `groupBy` keeps table
-    // order within a bus, so each row's terms and each demand's summands come out as before.
+    // Who sits on which bus is resolved once, before the loop, rather than by scanning every
+    // generator and load at every (snapshot, bus): that scan is O(snapshots x buses x
+    // entities). `groupBy` keeps table order within a bus, so each row's terms and each
+    // demand's summands come out in the order the scan gave them.
     val generatorsOnBus = generators.ids.groupBy(id => generators.string("bus", id))
     val loads           = network.table("Load")
     val loadsOnBus      = loads.map(l => l.ids.groupBy(id => l.string("bus", id)))

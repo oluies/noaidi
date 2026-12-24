@@ -176,6 +176,12 @@ jobs:
         # from Temurin. When 28 ships it replaces 27 above, on Temurin, and this
         # moves to 29-ea.
         include:
+          # TEMPORARY, from 2026-12-24: Adoptium took api.adoptium.net offline to investigate a
+          # security incident, and setup-java needs that API for any Temurin the runner image does
+          # not already carry -- 21 and 25 are on the image, 27 is not. Back to Temurin (delete
+          # this entry) once https://api.adoptium.net/v3/info/available_releases answers 200.
+          - java: "27"
+            distribution: zulu
           - java: "28-ea"
             distribution: oracle-openjdk
             early-access: true

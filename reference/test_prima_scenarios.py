@@ -71,7 +71,7 @@ INFEASIBLE = {"infeasible", "infeasible_or_unbounded"}
 #: on what is left PDHG's primal weight grows to ~1e38, `x` freezes, and the dual iterate's
 #: direction stalls at a Farkas residual of 1e-5 to 1e-3 -- short of the 1e-8 asked -- up to
 #: the iteration limit, 10M included. The reduced problem is still infeasible: presolve is
-#: exact here, the certificate is what never closes.
+#: exact here, the certificate is what never closes. oluies/prima#27.
 KNOWN = {
     (name, "load-extreme"): "Prima iteration_limit"
     for name in ("tech-capacity-limit", "growth-limit", "store-per-period", "store-bank")

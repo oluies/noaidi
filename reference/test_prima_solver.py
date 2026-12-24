@@ -22,14 +22,13 @@ What is compared, and why not everything:
 Each solve has to end `optimal`. linopy reports a time-limited solve as status "ok" too, so
 the condition is checked, not the status.
 
-Needs PyPSA (the pinned version) and `prima-lp[pypsa]`:
+Needs PyPSA (the pinned version) and `prima-lp[pypsa]`: prima-lp at `primaVersion` in
+build.sbt, highspy and linopy as `.github/workflows/ci.yml` pins them. With no version, an
+older venv keeps whatever prima-lp it already has.
 
     uv venv reference/.venv --python 3.14
     uv pip install --python reference/.venv/bin/python "pypsa==1.4.0" "highspy==1.16.1" \
         "linopy==0.10.1" "prima-lp[pypsa]==0.2.0"
-
-prima-lp at `primaVersion` in build.sbt, highspy and linopy as `.github/workflows/ci.yml` pins
-them; with no version, an older venv keeps whatever prima-lp it already has.
     ./reference/.venv/bin/python reference/test_prima_solver.py [network ...]
 
 Plain asserts and a `__main__`, matching the other checkers here.

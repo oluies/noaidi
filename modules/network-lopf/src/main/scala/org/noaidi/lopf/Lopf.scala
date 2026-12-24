@@ -431,12 +431,35 @@ object Lopf:
     val rampRows    = mutable.LinkedHashMap.empty[(String, String, Int, Ramps.Side), Int]
     var rowIndex    = 0
 
+    // Who sits on which bus, resolved once. The loop below used to scan every entity of
+    // every table at every (snapshot, bus) pair, with a column lookup per entity: O(snapshots
+    // x buses x entities), about 40 M lookups and most of `build`'s time on `scigrid-de`.
+    // `groupBy` and `groupMap` keep each table's own order within a bus, so every row gets
+    // its terms -- and every demand its summands -- in exactly the order the scan produced,
+    // and the LP is the same to the bit.
+    def onBus(table: ComponentTable): Map[String, IndexedSeq[String]] =
+      table.ids.groupBy(id => table.string("bus", id))
+    def at(byBus: Map[String, IndexedSeq[String]], bus: String): IndexedSeq[String] =
+      byBus.getOrElse(bus, IndexedSeq.empty)
+    val generatorsOnBus = generators.map(g => g -> onBus(g))
+    val storageOnBus    = storage.map(onBus)
+    val storesOnBus     = stores.map(onBus)
+    val loadsOnBus      = loadTables.map(l => l -> onBus(l))
+    // A branch meets a bus at a port, and may meet the same bus at two of them.
+    val branchPortsOnBus = (passive ++ controllable).map { branch =>
+      val ports = Topology.branchPorts(branch)
+      val byBus = branch.ids
+        .flatMap(id => ports.map(port => (branch.string(port, id), (id, port))))
+        .groupMap(_._1)(_._2)
+      (branch, delays(branch.spec.name), byBus)
+    }
+
     snapshots.foreach { t =>
       buses.foreach { bus =>
         val terms = mutable.ArrayBuffer.empty[(Int, Double)]
 
-        generators.foreach { g =>
-          g.ids.filter(id => g.string("bus", id) == bus).foreach { id =>
+        generatorsOnBus.foreach { (g, byBus) =>
+          at(byBus, bus).foreach { id =>
             terms += ((columns((g.spec.name, id, t)), 1.0))
           }
         }
@@ -444,53 +467,48 @@ object Lopf:
         // A storage unit injects what it discharges and withdraws what it
         // charges. `spill` never reaches the bus -- it is inflow leaving the
         // system unused, not power.
-        storage.foreach { s =>
-          s.ids.filter(id => s.string("bus", id) == bus).foreach { id =>
+        storageOnBus.foreach { byBus =>
+          at(byBus, bus).foreach { id =>
             terms += ((columns((Storage.Dispatch, id, t)), 1.0))
             terms += ((columns((Storage.Store, id, t)), -1.0))
           }
         }
 
         // A store's `p` is already signed: positive discharges into the bus.
-        stores.foreach { store =>
-          store.ids.filter(id => store.string("bus", id) == bus).foreach { id =>
+        storesOnBus.foreach { byBus =>
+          at(byBus, bus).foreach { id =>
             terms += ((columns((Stores.Power, id, t)), 1.0))
           }
         }
 
-        (passive ++ controllable).foreach { branch =>
-          val ports = Topology.branchPorts(branch)
-          val shift = delays(branch.spec.name)
-          branch.ids.foreach { id =>
-            ports.foreach { port =>
-              if branch.string(port, id) == bus then
-                // bus0 is where flow enters the branch, so it leaves that bus.
-                // Every other port receives, scaled by that port's efficiency --
-                // the difference is conversion loss, not a balance violation.
-                if port == "bus0" then terms += ((columns((branch.spec.name, id, t)), -1.0))
-                else
-                  // A delayed port receives the flow that entered earlier, so the
-                  // column is the *source* snapshot's while the efficiency is
-                  // this one's -- PyPSA shifts `p` alone and leaves `coeff`
-                  // indexed by the arrival. An undelayed port has itself as its
-                  // source, which is how everything but two fixtures reads.
-                  //
-                  // No term at all when the source is outside the horizon: a
-                  // non-cyclic link has nothing in flight at the start, and
-                  // treating that as a zero-flow arrival from snapshot 0 is the
-                  // one wrong reading available -- see `Delays`.
-                  val source = shift.get((id, port)).fold(Some(t))(_.sourceOf(t))
-                  source.foreach { s =>
-                    terms += ((columns((branch.spec.name, id, s)),
-                               Topology.portEfficiency(branch, id, port, t)))
-                  }
-            }
+        branchPortsOnBus.foreach { (branch, shift, byBus) =>
+          byBus.getOrElse(bus, IndexedSeq.empty).foreach { (id, port) =>
+            // bus0 is where flow enters the branch, so it leaves that bus.
+            // Every other port receives, scaled by that port's efficiency --
+            // the difference is conversion loss, not a balance violation.
+            if port == "bus0" then terms += ((columns((branch.spec.name, id, t)), -1.0))
+            else
+              // A delayed port receives the flow that entered earlier, so the
+              // column is the *source* snapshot's while the efficiency is
+              // this one's -- PyPSA shifts `p` alone and leaves `coeff`
+              // indexed by the arrival. An undelayed port has itself as its
+              // source, which is how everything but two fixtures reads.
+              //
+              // No term at all when the source is outside the horizon: a
+              // non-cyclic link has nothing in flight at the start, and
+              // treating that as a zero-flow arrival from snapshot 0 is the
+              // one wrong reading available -- see `Delays`.
+              val source = shift.get((id, port)).fold(Some(t))(_.sourceOf(t))
+              source.foreach { s =>
+                terms += ((columns((branch.spec.name, id, s)),
+                           Topology.portEfficiency(branch, id, port, t)))
+              }
           }
         }
 
         // Load is fixed demand, so it moves to the right-hand side.
-        val demand = loadTables.map { loads =>
-          loads.ids.filter(id => loads.string("bus", id) == bus).map(loads.valueAt("p_set", _, t)).sum
+        val demand = loadsOnBus.map { (loads, byBus) =>
+          at(byBus, bus).map(loads.valueAt("p_set", _, t)).sum
         }.sum
 
         builder.equalityConstraint(terms.toSeq, demand)

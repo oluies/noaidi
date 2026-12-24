@@ -197,7 +197,7 @@ built and run in [its repository](https://github.com/oluies/prima).
 Prima is an ordinary dependency, so any sbt project can use it the way this one does:
 
 ```scala
-libraryDependencies += "io.github.oluies" %% "prima-core" % "0.1.0"
+libraryDependencies += "io.github.oluies" %% "prima-core" % "0.2.0"
 ```
 
 ```scala

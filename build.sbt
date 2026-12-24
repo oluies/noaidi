@@ -52,7 +52,7 @@ ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature")
 val munitVersion  = "1.3.6"
 // Prima, from Maven Central. `prima-ojalgo` is a test dependency only, and brings the
 // ojAlgo it was built against (57.x, which loads on every JDK in the matrix).
-val primaVersion = "0.1.0"
+val primaVersion = "0.2.0"
 val scalajsDomVersion = "2.8.1"
 val scalaJavaTimeVersion = "2.6.0"
 

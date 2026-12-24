@@ -301,14 +301,12 @@ jobs:
   # locally, hence the timeout.
   #
   # PyPSA at the pinned version, so a difference is Prima's and not upstream drift -- that is
-  # `pypsa-drift.yml`'s question. `prima-lp` from Prima's repository at a fixed commit until
-  # a release carries `prima_lp.linopy`; pip builds it with the runner's Rust toolchain.
+  # `pypsa-drift.yml`'s question. `prima-lp` from PyPI at the same version as `primaVersion`
+  # in build.sbt, so the Python and the Scala side test the same Prima.
   prima-vs-highs:
     name: Prima against HiGHS on the goldens
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      PRIMA_REF: 7974e5d8f88aa4a9aea3b5d6c11196b51e153866  # oluies/prima#20, prima_lp.linopy
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -320,8 +318,9 @@ jobs:
           pinned=$(python3 -c "import json; print(json.load(open('reference/goldens/manifest.json'))['versions']['pypsa'])")
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --upgrade pip
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pypsa==$pinned" highspy \
-            "prima-lp[pypsa] @ git+https://github.com/oluies/prima@${PRIMA_REF}#subdirectory=rust/prima-py"
+          prima=$(sed -n 's/^val primaVersion *= *"\(.*\)"/\1/p' build.sbt)
+          test -n "$prima"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pypsa==$pinned" highspy "prima-lp[pypsa]==$prima"
       - name: Solve every golden network with Prima
         run: |
           set -uo pipefail

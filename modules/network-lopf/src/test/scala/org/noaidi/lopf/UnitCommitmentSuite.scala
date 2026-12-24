@@ -366,3 +366,81 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
     assert(failure.getMessage.contains("2040"), failure.getMessage)
     assert(failure.getMessage.contains("commitment"), failure.getMessage)
   }
+
+  // ---- The initial status, against PyPSA 1.4.0 (#180) ------------------------------------
+  //
+  // PyPSA rebuilds the history before the horizon from both counters: with
+  // `down_time_before > 0` the unit was off for that many snapshots and on before them, and
+  // otherwise on for `up_time_before` snapshots and off before them -- so with both at zero it
+  // has been off indefinitely, and no residual binds. Each objective below is PyPSA's for the
+  // same edit to `mid`, solved with HiGHS; `mid` has `min_down_time = 2`.
+
+  /** The commitment golden with one attribute of `mid` set, the rest left at their values. */
+  private def midWith(attribute: String, value: String, default: String): Network =
+    mutate("unit-commitment", "generators.csv",
+           setColumn(_, attribute, (id, current) =>
+             if id == "mid" then value else if current.nonEmpty then current else default))
+
+  test("a unit that was down before the horizon starts down, and serves out its residual") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(midWith("down_time_before", "1", "0"), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    // Down for one snapshot of a two-snapshot minimum: held off at t = 0, and PyPSA keeps it
+    // off at t = 1 too, since starting it there costs more than it saves.
+    assert(!result.committed("mid", 0), "mid was down before the horizon and must stay down at t=0")
+    assertEqualsDouble(result.objective, 19100.0, 1e-3, s"${result.solution}")
+  }
+
+  test("a unit with no recorded history is free from the first snapshot") {
+    assume(available, "goldens missing")
+    // `up_time_before = 0` and `down_time_before = 0`: off indefinitely, so its minimum down
+    // time is long satisfied. PyPSA starts it at t = 0, paying the start-up, for 17,200.
+    val result = UnitCommitment.solve(midWith("up_time_before", "0", "1"), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assert(result.committed("mid", 0), "nothing forces mid off at t=0")
+    assertEqualsDouble(result.objective, 17200.0, 1e-3, s"${result.solution}")
+  }
+
+  // ---- What PyPSA's commitment solve reads and this one did not (#178, #179, #181, #184) ----
+
+  private def refusesWith(word: String)(network: => Network): Unit =
+    assume(available, "goldens missing")
+    val failure = intercept[UnitCommitment.UnsupportedNetwork](UnitCommitment.solve(network, params))
+    assert(failure.getMessage.contains(word), failure.getMessage)
+
+  test("an energy budget on a generator is refused") {
+    refusesWith("e_sum_max")(midWith("e_sum_max", "800.0", "inf"))
+    refusesWith("e_sum_min")(midWith("e_sum_min", "100.0", "-inf"))
+  }
+
+  test("a generator set point is refused, static or as a series") {
+    refusesWith("p_set")(midWith("p_set", "100.0", ""))
+    refusesWith("p_set")(fixtureWith(
+      "generators-p_set.csv" -> ",base\n0,100.0\n1,100.0\n2,100.0\n3,100.0\n4,100.0\n5,100.0\n6,100.0\n7,100.0\n"
+    ))
+  }
+
+  test("a maintainable generator is refused") {
+    refusesWith("maintainable")(midWith("maintainable", "True", "False"))
+  }
+
+  test("a start-up or shut-down cost that varies by snapshot is refused") {
+    // PyPSA charges both per snapshot; this reads the static value once.
+    refusesWith("start_up_cost")(fixtureWith(
+      "generators-start_up_cost.csv" -> ",mid\n0,200.0\n1,200.0\n2,200.0\n3,900.0\n4,200.0\n5,200.0\n6,200.0\n7,200.0\n"
+    ))
+    refusesWith("shut_down_cost")(fixtureWith(
+      "generators-shut_down_cost.csv" -> ",mid\n0,100.0\n1,100.0\n2,100.0\n3,0.0\n4,100.0\n5,100.0\n6,100.0\n7,100.0\n"
+    ))
+  }
+
+  test("a non-default sign is refused") {
+    refusesWith("sign")(midWith("sign", "-1.0", "1.0"))
+  }
+
+  test("a fixed unit whose p_min_pu is above its p_max_pu is refused rather than swapped") {
+    // `peak` is not committable, so its bounds are a box; PyPSA's is empty.
+    refusesWith("lower bound")(mutate("unit-commitment", "generators.csv", text =>
+      setColumn(setColumn(text, "p_min_pu", (id, c) => if id == "peak" then "0.6" else if c.nonEmpty then c else "0.0"),
+                "p_max_pu", (id, c) => if id == "peak" then "0.4" else if c.nonEmpty then c else "1.0")))
+  }

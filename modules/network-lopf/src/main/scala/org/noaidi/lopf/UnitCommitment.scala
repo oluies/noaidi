@@ -88,7 +88,16 @@ object UnitCommitment:
       upTimeBefore: Int,
       downTimeBefore: Int,
   ):
-    def initiallyUp: Boolean = upTimeBefore > 0
+    /** Whether the unit was on in the snapshot before the horizon.
+      *
+      * PyPSA's `_status_history` rebuilds the history from both counters, and a positive
+      * `down_time_before` wins: the unit was off for that many snapshots and on before them.
+      * Otherwise it was on for `up_time_before` snapshots and off before them, so with both at
+      * zero it has been off indefinitely. This read `up_time_before` alone, so a unit given
+      * `down_time_before = 1` with the default `up_time_before = 1` started up, cheaper than
+      * PyPSA's answer (#180).
+      */
+    def initiallyUp: Boolean = downTimeBefore == 0 && upTimeBefore > 0
 
     /** Snapshots at the head of the horizon whose status is already determined
       * by what the unit was doing before it.
@@ -106,8 +115,11 @@ object UnitCommitment:
       * unnoticed because `base` runs throughout anyway.
       */
     def forcedPrefix: Int =
-      if initiallyUp then math.max(minUp - upTimeBefore, 0)
-      else math.max(minDown - downTimeBefore, 0)
+      if downTimeBefore > 0 then math.max(minDown - downTimeBefore, 0)
+      else if upTimeBefore > 0 then math.max(minUp - upTimeBefore, 0)
+      // Off indefinitely: any minimum down time is long served. This forced `min_down_time`
+      // snapshots off, dearer than PyPSA's answer or infeasible (#180).
+      else 0
 
     def forcedValue: Double = if initiallyUp then 1.0 else 0.0
 
@@ -188,8 +200,16 @@ object UnitCommitment:
         // A committable unit's lower bound is enforced by its status variable,
         // not by its box: the whole point is that zero is also allowed.
         if limit.committable then declare("p", id, t, 0.0, math.max(limit.hi, 0.0), cost): Unit
-        else
-          declare("p", id, t, math.min(limit.lo, limit.hi), math.max(limit.lo, limit.hi), cost): Unit
+        // A committable unit with p_min_pu above p_max_pu is merely forced off, in both models.
+        // A fixed one has an empty box, which PyPSA reports infeasible and this used to swap
+        // into a range (#184).
+        else if limit.lo > limit.hi then
+          throw new UnsupportedNetwork(
+            s"generator '$id' at snapshot ${network.snapshots(t)} has a lower bound of " +
+              s"${limit.lo} above its upper bound of ${limit.hi} (p_min_pu above p_max_pu), " +
+              "which makes PyPSA's problem infeasible there"
+          )
+        else declare("p", id, t, limit.lo, limit.hi, cost): Unit
       }
       units.foreach { u =>
         declare("u", u.id, t, 0.0, 1.0, 0.0): Unit
@@ -429,6 +449,54 @@ object UnitCommitment:
             s"generator '$id' is ramp-limited; commitment here has no ramp rows, and ignoring one " +
               "yields a schedule the network cannot actually follow"
           )
+      }
+    }
+
+    // What PyPSA 1.4.0's commitment solve reads and this one did not, so each was a different
+    // answer reported as `Optimal` (#178, #179, #181).
+    //
+    // `sign`, through the same check `Lopf` uses.
+    Ignored.rejectSign(network, m => throw new UnsupportedNetwork(m))
+    generators.foreach { table =>
+      table.ids.foreach { id =>
+        // An energy budget and a set point: `Lopf` builds both, as `EnergySum` and
+        // `FixedDispatch`, and this model added neither row. The defaults are -inf, +inf and NaN.
+        Seq("e_sum_min", "e_sum_max").foreach { attribute =>
+          val value = table.float(attribute, id)
+          if value.isFinite then
+            throw new UnsupportedNetwork(
+              s"generator '$id' has $attribute = $value; PyPSA bounds its energy over the horizon " +
+                "there, and this commitment model has no energy-budget row. Lopf builds it"
+            )
+        }
+        val setPoint = (("statically", table.float("p_set", id)) +:
+          network.snapshots.indices.map(t => (s"at snapshot $t", table.valueAt("p_set", id, t))))
+          .find(_._2.isFinite)
+        setPoint.foreach { (where, value) =>
+          throw new UnsupportedNetwork(
+            s"generator '$id' has p_set = $value $where; PyPSA pins its dispatch there, and this " +
+              "commitment model has no set-point row. Lopf builds it"
+          )
+        }
+        if table.static.contains("maintainable") && table.bool("maintainable", id) then
+          throw new UnsupportedNetwork(
+            s"generator '$id' is maintainable; PyPSA schedules maintenance outages against it, " +
+              "which this model does not, so the unit would be available at every snapshot"
+          )
+        // Both are `static or series`, and PyPSA charges them per snapshot. This charges the
+        // static value at every snapshot, so a series that differs from it is refused.
+        Seq("start_up_cost", "shut_down_cost").foreach { attribute =>
+          if table.series.contains(attribute) then
+            val static = table.float(attribute, id)
+            network.snapshots.indices.find(t => table.valueAt(attribute, id, t) != static).foreach {
+              t =>
+                throw new UnsupportedNetwork(
+                  s"generator '$id' has $attribute = ${table.valueAt(attribute, id, t)} at snapshot " +
+                    s"$t against $static statically; PyPSA charges it per snapshot, and this " +
+                    "model charges the static value throughout"
+                )
+            }
+        }
       }
     }
 

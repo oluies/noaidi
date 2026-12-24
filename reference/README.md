@@ -192,3 +192,19 @@ uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]"
 All 42 networks with a recorded optimum agree. The file says where the comparison stops and
 why: faces of optima are skipped rather than compared, a mixed-integer network has no prices
 from branch-and-bound, and one network's prices are a face the determinacy probe misses.
+
+`test_prima_scenarios.py` takes the same networks off their recorded points: each is rebuilt,
+pushed into a scenario -- load up 30% or down 40%, branches at half capacity, renewables at half
+availability, every marginal cost jittered, a hundredfold load -- and solved by HiGHS and by
+Prima in the same run. The outcome and the objective have to agree, and Prima's answer has to
+carry its own certificate, computed from linopy's matrices: primal and dual residuals and the
+duality gap, so the check does not depend on two solvers breaking ties alike.
+
+```bash
+./reference/.venv/bin/python reference/test_prima_scenarios.py                   # 41 networks x 7 scenarios
+./reference/.venv/bin/python reference/test_prima_scenarios.py store-bank congested
+```
+
+283 of 287 agree. The other four are hundredfold-load networks with nothing to build: HiGHS
+proves them infeasible, Prima runs to its iteration limit, but only with presolve on. They are
+listed in `KNOWN`, strictly, so fixing the cause fails the run until the entries go.

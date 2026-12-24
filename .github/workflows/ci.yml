@@ -196,13 +196,20 @@ jobs:
       # to the newest cache of the same job and JDK, so a changed build downloads only what
       # changed.
       #
-      # Keyed per job and JDK: the JDK picks the ojAlgo line (build.sbt), and the jobs resolve
-      # different modules, so a shared key would restore one leg's set into another and never
-      # save the difference. `~/.cache/sbt/boot` is where sbt 2's launcher keeps its jar and
-      # sbtn; sbt itself resolves through coursier. `~/.cache/sbt` as a whole is left out on
-      # purpose: on Linux sbt 2 keeps its action cache there too (`$XDG_CACHE_HOME/sbt`, else
-      # `~/.cache/sbt`, as sbt.internal.SysProp resolves it), and restoring that would let
-      # `testFull` replay results instead of running the tests (see count_tests.sh).
+      # Saved per job and JDK, because the jobs and legs resolve different sets -- only the
+      # JDK 25 leg runs `crossJs` and fetches the Scala.js toolchain -- and one shared key would
+      # keep whichever set saved first and never the rest. Restored with two broader fallbacks
+      # after that: another leg of the same job, then any sbt job. So a leg that has no cache
+      # of its own (28-ea while it is red, since a failed job saves nothing) and the jobs that
+      # run rarely (Pages, the weekly schema-drift, both past GitHub's 7-day eviction at times)
+      # still start from a sibling's downloads rather than from Maven Central.
+      #
+      # `~/.cache/sbt/boot` is where sbt 2's launcher keeps its jar and sbtn; sbt itself
+      # resolves through coursier. `~/.cache/sbt` as a whole is left out on purpose: on Linux
+      # sbt 2 keeps its action cache there too (`$XDG_CACHE_HOME/sbt`, else `~/.cache/sbt`, as
+      # sbt.internal.SysProp resolves it), and restoring that would let `testFull` replay
+      # results instead of running the tests. That exclusion, not the key, is what keeps any
+      # job from replaying another's tests (see count_tests.sh).
       - uses: actions/cache@v6
         with:
           path: |
@@ -211,7 +218,10 @@ jobs:
             ~/.sbt
             ~/.cache/sbt/boot
           key: sbt-${{ runner.os }}-${{ github.job }}-jdk${{ matrix.java }}-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
-          restore-keys: sbt-${{ runner.os }}-${{ github.job }}-jdk${{ matrix.java }}-
+          restore-keys: |
+            sbt-${{ runner.os }}-${{ github.job }}-jdk${{ matrix.java }}-
+            sbt-${{ runner.os }}-${{ github.job }}-
+            sbt-${{ runner.os }}-
 
       # The sbt version itself comes from project/build.properties; this only
       # installs the runner script that reads it.
@@ -455,7 +465,10 @@ jobs:
             ~/.sbt
             ~/.cache/sbt/boot
           key: sbt-${{ runner.os }}-${{ github.job }}-jdk25-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
-          restore-keys: sbt-${{ runner.os }}-${{ github.job }}-jdk25-
+          restore-keys: |
+            sbt-${{ runner.os }}-${{ github.job }}-jdk25-
+            sbt-${{ runner.os }}-${{ github.job }}-
+            sbt-${{ runner.os }}-
 
       - uses: sbt/setup-sbt@v1
 

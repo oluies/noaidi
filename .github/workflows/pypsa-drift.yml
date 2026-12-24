@@ -223,7 +223,10 @@ jobs:
             ~/.sbt
             ~/.cache/sbt/boot
           key: sbt-${{ runner.os }}-${{ github.job }}-jdk25-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
-          restore-keys: sbt-${{ runner.os }}-${{ github.job }}-jdk25-
+          restore-keys: |
+            sbt-${{ runner.os }}-${{ github.job }}-jdk25-
+            sbt-${{ runner.os }}-${{ github.job }}-
+            sbt-${{ runner.os }}-
 
       - uses: sbt/setup-sbt@v1
 

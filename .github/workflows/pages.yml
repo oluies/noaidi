@@ -61,7 +61,10 @@ jobs:
             ~/.sbt
             ~/.cache/sbt/boot
           key: sbt-${{ runner.os }}-${{ github.job }}-jdk21-${{ hashFiles('**/*.sbt', '**/project/build.properties', '**/project/**.scala') }}
-          restore-keys: sbt-${{ runner.os }}-${{ github.job }}-jdk21-
+          restore-keys: |
+            sbt-${{ runner.os }}-${{ github.job }}-jdk21-
+            sbt-${{ runner.os }}-${{ github.job }}-
+            sbt-${{ runner.os }}-
       - uses: sbt/setup-sbt@v1
 
       # Keyed over every module rather than the five the demo links, on purpose. A key that

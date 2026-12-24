@@ -36,10 +36,9 @@
 #   - A replay means the tests did not execute in this job. They executed when
 #     the cache entry was made, for inputs that hash the same, which is why this
 #     is accepted rather than failed. In CI no leg can replay another's results:
-#     the sbt cache restored there (ci.yml, the test job) is keyed per JDK and
-#     leaves out `~/.cache/sbt`, where sbt 2 keeps its action cache on Linux, so
-#     every run starts with an empty one. setup-java's `cache: sbt`, used before,
-#     keyed on the build files alone, with no JDK in the key.
+#     the sbt cache restored there (ci.yml, the test job) leaves out
+#     `~/.cache/sbt`, where sbt 2 keeps its action cache on Linux, so every run
+#     starts with an empty one -- whichever leg's downloads it restores.
 
 #
 # ==sbt 2.1==

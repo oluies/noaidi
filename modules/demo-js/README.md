@@ -151,12 +151,14 @@ produces them the same way for the published page.
 
 Not in a browser, and the reason is the algorithm rather than WebGPU. `Kernels` is already
 the abstraction a GPU backend plugs into — `prima-cyfra` is one — but PDHG's adaptive
-step-size rule performs three reductions **per iteration** (`squaredNorm(dx)`,
-`squaredNorm(dy)`, `dot(dy, kdx)`) and branches on the results inside the iteration. On
-Vulkan you can wait on a fence cheaply; in JavaScript you cannot block at all, so each of
-those becomes an awaited buffer mapping. At 48,000 iterations that is 144,000 round trips,
-which is slower than doing the arithmetic on the CPU. The KKT check is every 64 iterations
-and is not the problem; the step-size rule is.
+step-size rule needs three reductions **per iteration** (`||dx||²`, `||dy||²` and
+`dy · K dx`) and branches on the results inside the iteration. Since Prima 0.3.0 they come
+back from one call, `squaredNormsAndDot(dx, dy, kdx)`, so a backend can return all three
+from one sync. On Vulkan you can wait on a fence cheaply; in JavaScript you cannot block at
+all, so that sync becomes an awaited buffer mapping. At 48,000 iterations that is 48,000
+round trips -- a third of the 144,000 that three separate reductions cost, and still a wait
+inside every iteration, which is what loses to doing the arithmetic on the CPU. The KKT
+check is every 64 iterations and is not the problem; the step-size rule is.
 
 The sizes here make it moot anyway — 1,680 columns is far below where a GPU pays for its
 dispatch overhead. It would become a real question only at `nordic-today`'s 57,305 columns,

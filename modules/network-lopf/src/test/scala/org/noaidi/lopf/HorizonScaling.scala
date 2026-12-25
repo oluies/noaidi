@@ -117,11 +117,13 @@ import io.github.oluies.prima.{Pdhg, PdhgParams, SolveStatus}
   * exactly as `build.sbt` warns about `-Werror`, so a second run with a different heap
   * leaves both on the list -- `sbt shutdown` between heap changes.
   *
-  * The heap is not optional and the harness refuses to start without enough of it.
-  * `LpBuilder` holds every row as a `Seq[(Int, Double)]` until `build()`, which is boxed
-  * tuples at a few million rows -- its own comment anticipates "far more on a year-long
-  * network" -- and an OOM forty minutes into the last rung is the one failure that wastes a
-  * whole run.
+  * The heap is not optional and the harness refuses to start without enough of it: an OOM
+  * forty minutes into the last rung is the one failure that wastes a whole run. The
+  * threshold was set when `LpBuilder` held every row as boxed tuples until `build()`. Since
+  * Prima 0.3.0 (oluies/prima#50) it copies each row into primitive arrays as it is added --
+  * 47 bytes per nonzero against 133 before, by Prima's own measurement -- so the threshold
+  * is now generous. It has not been re-measured, and erring this way costs a refusal rather
+  * than a run.
   *
   * Flags, all optional:
   *
@@ -671,13 +673,15 @@ object HorizonScaling:
     // it is an hour in, which is the one place a check like this pays for itself. The
     // coefficient is calibrated on the measured base network -- 365 snapshots inside 4 GiB
     // with room over -- and is deliberately generous, since the cost of being wrong in this
-    // direction is a refusal and in the other direction is a wasted afternoon.
+    // direction is a refusal and in the other direction is a wasted afternoon. Calibrated on
+    // Prima 0.2.0's boxed `LpBuilder`; 0.3.0 needs less, by how much is not measured.
     val widest = if rungs.isEmpty then base.snapshotCount else rungs.map(_.snapshots).max
     val needed = 2.0 + widest / 1500.0
     require(
       Runtime.getRuntime.maxMemory / 1073741824.0 >= needed,
-      f"this ladder reaches $widest%d snapshots, which needs about $needed%.0f GiB: " +
-        "`LpBuilder` holds every row as boxed tuples until `build()`. Raise the heap -- " +
+      f"this ladder reaches $widest%d snapshots, which needs about $needed%.0f GiB for the " +
+        "model and the solve (a threshold set on Prima 0.2.0's builder, likely generous " +
+        "now). Raise the heap -- " +
         """sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx12g" ; ...' -- """ +
         "rather than discovering this on the last rung.",
     )

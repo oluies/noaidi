@@ -86,10 +86,12 @@ shape most real studies want. It should be done before Stage 3, not after.
 
 ### Stage 3 — a CUDA `Kernels` backend
 
-`Kernels` exists for exactly this: 8 operations, swappable, with a pure-Scala
-fp64 oracle and a `KernelContractSuite` every backend must pass. Of the eight,
-two are SpMV — which **cuSPARSE already implements well** — and the remaining six
-are elementwise (projections, axpby, norms, dot) and are small kernels.
+`Kernels` exists for exactly this: 9 operations, swappable, with a pure-Scala
+fp64 oracle and a `KernelContractSuite` every backend must pass. One is SpMV,
+called twice per iteration (by `K` and by `Kᵀ`) — which **cuSPARSE already
+implements well** — and the other eight are elementwise or reductions
+(projections, axpby, norms, dot, and since Prima 0.3.0 the fused
+`squaredNormsAndDot`) and are small kernels.
 
 For the JVM↔CUDA boundary, **Project Panama** (`java.lang.foreign`, JDK 22+) is
 preferable to JNI or JCuda: no native glue to build per architecture, which
@@ -98,7 +100,7 @@ matters on aarch64.
 On *generating* code rather than writing it: **TornadoVM** JIT-compiles JVM
 bytecode to PTX and is the literal answer. I would not lead with it — it
 constrains how kernels are written and adds a large runtime, for an interface
-that is only eight functions and whose hardest one cuSPARSE already provides.
+that is only nine functions and whose hardest one cuSPARSE already provides.
 Emitting CUDA C from the `Kernels` interface is the fallback if hand-written
 kernels prove awkward.
 

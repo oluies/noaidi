@@ -16,7 +16,7 @@ import io.github.oluies.prima.kernels.{KernelCapabilities, Kernels, ScalaKernels
   * the total.
   *
   * This is not a microbenchmark and does not try to be. It runs the real solve
-  * with the real matrix and attributes wall clock to the eight operations
+  * with the real matrix and attributes wall clock to the nine operations
   * `Kernels` declares, which is the question a backend decision actually turns
   * on — a microbenchmark of `axpby` in isolation would report a number that no
   * amount of arithmetic converts into "and therefore SIMD would buy N% here".
@@ -90,9 +90,14 @@ object KernelSplit:
     def dualStep(y: Array[Double], kx: Array[Double], r: Array[Double], sigma: Double,
                  nEq: Int, o: Array[Double]): Unit =
       timed(7)(inner.dualStep(y, kx, r, sigma, nEq, o))
-    // Prima 0.3.0 (oluies/prima#50): two squared norms and a dot product in one pass, which
-    // `Pdhg` now calls where it used to call `squaredNorm` twice and `dot` once. Timed on its
-    // own line, so the split shows how much of the old `dot` and `squaredNorm` time it took.
+    // Prima 0.3.0 (oluies/prima#50): two squared norms and a dot product from one call, which
+    // `Pdhg` now makes where it used to call `squaredNorm` twice and `dot` once. One loop in
+    // `ScalaKernels`; `VectorKernels` still sums one of the three in a pass of its own.
+    //
+    // A run pins one Prima, so this row cannot say what the fusion saved: that needs the same
+    // network on both versions, on one machine. On `scigrid-de` that is 805 ms here against
+    // 1,484 ms in `squaredNorm` and `dot` on 0.2.0. Comparing two CI runs instead compares two
+    // runners as well, and `axpby` moved 3.6x between the two that bracket the bump.
     def squaredNormsAndDot(x: Array[Double], y: Array[Double], z: Array[Double],
                            out: Array[Double]): Unit =
       timed(8)(inner.squaredNormsAndDot(x, y, z, out))
@@ -108,7 +113,7 @@ object KernelSplit:
       * so a rejected step costs another call. This was printed as `iterations`
       * and used as the normalisation basis, which is wrong twice over: the
       * figure is larger than the iteration count, and the acceptance test turns
-      * on `dot` and `squaredNorm` -- both reassociated by the vector backend --
+      * on `squaredNormsAndDot` -- its sums reassociated by the vector backend --
       * so the rejection *rate* can differ between backends independently of how
       * many iterations either took. `LpSolution` carries the real number.
       */
@@ -220,7 +225,7 @@ object KernelSplit:
       // Both quantities, and their ratio. Every share below is a share of the
       // kernel total, and how much of the solve that total *is* has to be stated
       // rather than assumed -- it is the difference between a claim about the
-      // solve and a claim about the eight operations in it.
+      // solve and a claim about the nine operations in it.
       val inKernels = k.totalNanos / 1e6
       println(f"wall clock ${wall}%.1f ms, in kernels ${inKernels}%.1f ms " +
         f"(${100.0 * inKernels / wall}%.1f%% of the solve)")

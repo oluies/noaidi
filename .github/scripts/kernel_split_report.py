@@ -38,13 +38,20 @@ MARKER = re.compile(r"=== pass (\S+) backend (\S+) (?:lanes|MaxVectorSize) (\S+)
 RUN = re.compile(r"backend: (\S+)")
 ITERS = re.compile(r"iterations (\d+)")
 # Kernel calls scale with line-search trials, not with iterations: `Pdhg.step`
-# calls `primalStep`, `dot` and `squaredNorm` once per trial. An arm with a
+# calls `primalStep` and `squaredNormsAndDot` once per trial -- the `normsAndDot`
+# row since Prima 0.3.0, which fused the `dot` and two `squaredNorm` calls it made
+# before. An arm with a
 # higher rejection rate therefore does more kernel work per iteration, and
 # charging that to the backend as slowness is the confound this figure exists to
 # expose.
 TRIALS = re.compile(r"line-search trials (\d+)")
 WALL = re.compile(r"wall clock ([\d.,]+) ms, in kernels ([\d.,]+) ms")
-OP = re.compile(r"^(?:\[info\] )?\s+([a-zA-Z]+) +([\d.,]+) ms +[\d.,]+% +(\d+) calls")
+# The harness's own per-call figure is captured too. It is computed from unrounded
+# nanoseconds, where `total / calls` divides a total printed to 0.1 ms -- exact for
+# an operation called thousands of times, and mostly rounding error for one called
+# 28 times, as `squaredNorm` is since 0.3.0 left it to the restarts.
+OP = re.compile(r"^(?:\[info\] )?\s+([a-zA-Z]+) +([\d.,]+) ms +[\d.,]+% +(\d+) calls"
+                r"(?: +([\d.,]+) us/call)?")
 
 
 def number(text: str) -> float:
@@ -83,7 +90,8 @@ def parse(path: str) -> list[dict]:
         if m := WALL.search(line):
             current["wall"], current["kernels"] = number(m.group(1)), number(m.group(2))
         if m := OP.match(line.rstrip("\n")):
-            current["ops"][m.group(1)] = (number(m.group(2)), int(m.group(3)))
+            per = number(m.group(4)) if m.group(4) else None
+            current["ops"][m.group(1)] = (number(m.group(2)), int(m.group(3)), per)
     return [r for r in runs if r["ops"]]
 
 
@@ -112,6 +120,14 @@ def per_call(rows: list[dict], op: str) -> float | None:
     "drift" by 20%, and the correction it fed was measuring the iteration
     confound it exists to remove.
     """
+    # The harness's `us/call`, weighted by each run's calls, when every run printed
+    # one: it comes from unrounded nanoseconds. `total / calls` is the fallback,
+    # and it is only as good as the 0.1 ms the total is printed to -- 4.78x and
+    # 7.17x for two arms running the same code, on an operation called 28 times.
+    with_rate = [r["ops"][op] for r in rows if op in r["ops"]]
+    if with_rate and all(t[2] is not None for t in with_rate):
+        calls_sum = sum(t[1] for t in with_rate)
+        return sum(t[2] * t[1] for t in with_rate) / calls_sum if calls_sum else None
     # Microseconds. The harness prints the total in ms and the count beside it,
     # so the quotient is ms/call and was displayed under a "us" heading.
     total_ms = mean([r["ops"][op][0] for r in rows if op in r["ops"]])
@@ -131,7 +147,7 @@ def controls_for(backend: str, ref: list[dict], rs: list[dict]) -> list[str]:
     shared = set(ALWAYS_DELEGATED)
     if not backend.endswith("-all"):
         shared |= {"axpby", "scale", "dualStep"}
-    # Presence is not enough: `Instrumented.report()` prints all eight names
+    # Presence is not enough: `Instrumented.report()` prints all nine names
     # unconditionally, so an operation the solve never reached appears as
     # `0.0 ms / 0 calls`. `scale` is only used on the averaging path, so a short
     # solve on a small network produces exactly that -- and `per_call` returns
@@ -179,7 +195,7 @@ def report(runs: list[dict]) -> list[str]:
                        "No spread, and nothing counterbalanced within this width.")
 
         # Trials per iteration, per arm. This is the quantity the acceptance test
-        # moves: it runs on `dot` and `squaredNorm`, which the vector backend
+        # moves: it runs on `squaredNormsAndDot`, whose sums the vector backend
         # reassociates, so a backend can converge in the same iterations while
         # rejecting more steps -- doing strictly more kernel work per iteration
         # for reasons that are not its speed.

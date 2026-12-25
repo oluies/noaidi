@@ -199,10 +199,24 @@ object UnitCommitment:
         val cost  = generators.valueAt("marginal_cost", id, t) * weight
         // A committable unit's lower bound is enforced by its status variable,
         // not by its box: the whole point is that zero is also allowed.
-        if limit.committable then declare("p", id, t, 0.0, math.max(limit.hi, 0.0), cost): Unit
+        // A committable unit's limits are coefficients on its status, so an infinite or NaN one
+        // is not a limit at all. PyPSA does not solve it either: `p_nom = inf` there returns
+        // `ok` with condition `unknown`, an objective of 0 and the load unmet (#186).
+        if limit.committable && !(limit.lo.isFinite && limit.hi.isFinite) then
+          throw new UnsupportedNetwork(
+            s"committable generator '$id' has p_nom = ${generators.float("p_nom", id)}, so its " +
+              s"limits at snapshot ${network.snapshots(t)} are ${limit.lo} and ${limit.hi}; a " +
+              "commitment row multiplies them by the unit's status, and they have to be finite"
+          )
+        else if limit.committable then declare("p", id, t, 0.0, math.max(limit.hi, 0.0), cost): Unit
         // A committable unit with p_min_pu above p_max_pu is merely forced off, in both models.
         // A fixed one has an empty box, which PyPSA reports infeasible and this used to swap
         // into a range (#184).
+        // A NaN limit is no limit on that side, as in `Lopf.activeBounds` and PyPSA (#186).
+        else if limit.lo.isNaN || limit.hi.isNaN then
+          declare("p", id, t,
+                  if limit.lo.isNaN then Double.NegativeInfinity else limit.lo,
+                  if limit.hi.isNaN then Double.PositiveInfinity else limit.hi, cost): Unit
         else if limit.lo > limit.hi then
           throw new UnsupportedNetwork(
             s"generator '$id' at snapshot ${network.snapshots(t)} has a lower bound of " +
@@ -242,7 +256,9 @@ object UnitCommitment:
           .map(id => (columns(("p", id, t)), 1.0))
         val demand = loads
           .zip(loadsOnBus)
-          .map((l, byBus) => byBus.getOrElse(bus, IndexedSeq.empty).map(l.valueAt("p_set", _, t)).sum)
+          // NaN skipped, as in `Lopf` and PyPSA: a blank load cell is no load there (#185).
+          .map((l, byBus) =>
+            byBus.getOrElse(bus, IndexedSeq.empty).map(l.valueAt("p_set", _, t)).filterNot(_.isNaN).sum)
           .getOrElse(0.0)
         if terms.nonEmpty || demand != 0.0 then builder.equalityConstraint(terms, demand)
       }

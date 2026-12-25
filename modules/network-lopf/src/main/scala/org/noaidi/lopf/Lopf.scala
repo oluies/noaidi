@@ -257,8 +257,16 @@ object Lopf:
     // where PyPSA's LP is infeasible; and on a storage unit with a positive `p_min_pu` it made
     // the charging column negative, a second way to discharge. Only for an active asset: an
     // inactive one is pinned to zero, as PyPSA masks it.
-    def activeBounds(table: ComponentTable, id: String, t: Int, lo: Double, hi: Double)
+    //
+    // A NaN limit is no limit on that side, as in PyPSA (#186). It writes a fixed unit's
+    // limits as rows, and linopy drops a row whose right-hand side is NaN -- which is what
+    // `p_nom = inf` under the default `p_min_pu = 0` gives, `inf * 0`. So the lower side is
+    // unbounded there, not zero: measured on PyPSA 1.4.0, an infinite backstop beside a
+    // 50 MW unit meeting 80 MW costs 30,500, and this used to crash on "[NaN, NaN]".
+    def activeBounds(table: ComponentTable, id: String, t: Int, rawLo: Double, rawHi: Double)
         : (Double, Double) =
+      val lo = if rawLo.isNaN then Double.NegativeInfinity else rawLo
+      val hi = if rawHi.isNaN then Double.PositiveInfinity else rawHi
       if !Periods.activeAt(network, table, id, t) then (0.0, 0.0)
       else if lo > hi then
         throw new UnsupportedNetwork(
@@ -522,9 +530,12 @@ object Lopf:
           }
         }
 
-        // Load is fixed demand, so it moves to the right-hand side.
+        // Load is fixed demand, so it moves to the right-hand side. A blank cell in
+        // `loads-p_set.csv` reads as NaN, and PyPSA's balance sums its one-ports with NaN
+        // skipped, so that load counts as zero at that snapshot (#185). Summing it whole put
+        // NaN on the right-hand side and crashed the builder, naming nothing.
         val demand = loadsOnBus.map { (loads, byBus) =>
-          at(byBus, bus).map(loads.valueAt("p_set", _, t)).sum
+          at(byBus, bus).map(loads.valueAt("p_set", _, t)).filterNot(_.isNaN).sum
         }.sum
 
         builder.equalityConstraint(terms.toSeq, demand)

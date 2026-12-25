@@ -185,7 +185,7 @@ always, and dispatch, flows and prices where the determinacy record says they ar
 
 ```bash
 # prima-lp at `primaVersion` in build.sbt, highspy and linopy as CI pins them (ci.yml)
-uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]==0.2.0" "highspy==1.16.1" "linopy==0.10.1"
+uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]==0.3.0" "highspy==1.16.1" "linopy==0.10.1"
 ./reference/.venv/bin/python reference/test_prima_solver.py            # every network
 ./reference/.venv/bin/python reference/test_prima_solver.py scigrid-de # or some
 ```

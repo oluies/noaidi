@@ -28,7 +28,7 @@ older venv keeps whatever prima-lp it already has.
 
     uv venv reference/.venv --python 3.14
     uv pip install --python reference/.venv/bin/python "pypsa==1.4.0" "highspy==1.16.1" \
-        "linopy==0.10.1" "prima-lp[pypsa]==0.2.0"
+        "linopy==0.10.1" "prima-lp[pypsa]==0.3.0"
     ./reference/.venv/bin/python reference/test_prima_solver.py [network ...]
 
 Plain asserts and a `__main__`, matching the other checkers here.

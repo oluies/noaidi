@@ -56,7 +56,7 @@ object KernelSplit:
     type Mat = SparseMatrix
 
     private val names   = IndexedSeq("spmv", "axpby", "scale", "copy", "dot", "squaredNorm",
-                                     "primalStep", "dualStep")
+                                     "primalStep", "dualStep", "normsAndDot")
     private val nanos   = Array.fill(names.length)(0L)
     private val calls   = Array.fill(names.length)(0L)
 
@@ -90,6 +90,12 @@ object KernelSplit:
     def dualStep(y: Array[Double], kx: Array[Double], r: Array[Double], sigma: Double,
                  nEq: Int, o: Array[Double]): Unit =
       timed(7)(inner.dualStep(y, kx, r, sigma, nEq, o))
+    // Prima 0.3.0 (oluies/prima#50): two squared norms and a dot product in one pass, which
+    // `Pdhg` now calls where it used to call `squaredNorm` twice and `dot` once. Timed on its
+    // own line, so the split shows how much of the old `dot` and `squaredNorm` time it took.
+    def squaredNormsAndDot(x: Array[Double], y: Array[Double], z: Array[Double],
+                           out: Array[Double]): Unit =
+      timed(8)(inner.squaredNormsAndDot(x, y, z, out))
 
     /** Discard what the warm-up recorded, keeping the compiled state it left. */
     def reset(): Unit =

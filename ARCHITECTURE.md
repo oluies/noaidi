@@ -172,8 +172,8 @@ sequenceDiagram
     S->>K: spmv(K, xBar)
     S->>K: dualStep(y, kxBar, q, sigma, nEq)
     K-->>S: yNext, projected onto the dual cone
-    S->>K: squaredNorm(dx), squaredNorm(dy), dot(dy, kdx)
-    K-->>S: scalars -- the only device sync
+    S->>K: squaredNormsAndDot(dx, dy, kdx)
+    K-->>S: three scalars, one call -- the only device sync
 
     alt step size accepted
         S->>K: copy iterates, spmv(Kt, y), accumulate averages
@@ -205,18 +205,20 @@ that a naive implementation would do:
   saves two sparse products at every evaluation.
 
 Reductions are the only place the device must synchronise with the host, which
-is why the adaptive step-size rule is written to need exactly three of them.
+is why the adaptive step-size rule is written to need exactly three of them. Since
+Prima 0.3.0 the three come back from one call, `squaredNormsAndDot`, so a backend
+can return them with a single sync.
 
 ## The kernel seam
 
 ```mermaid
 graph TD
     loop["Pdhg.Solve<br/><i>the algorithm, written once</i>"]
-    iface["Kernels<br/><b>8 operations</b><br/>spmv, axpby, scale, copy,<br/>dot, squaredNorm,<br/>primalStep, dualStep"]
+    iface["Kernels<br/><b>9 operations</b><br/>spmv, axpby, scale, copy,<br/>dot, squaredNorm, squaredNormsAndDot,<br/>primalStep, dualStep"]
 
     ref["ScalaKernels<br/>fp64 reference oracle"]
     f32["Float32Kernels<br/>reduced-precision CPU"]
-    cyfra["CyfraKernels<br/>SPIR-V / Vulkan<br/><i>all 8, ~4 ms per iteration</i>"]
+    cyfra["CyfraKernels<br/>SPIR-V / Vulkan<br/><i>all 9, ~4 ms per iteration</i>"]
     mlx["MlxKernels<br/>Metal, via Panama"]:::todo
     cuda["Nd4jKernels<br/>CUDA"]:::todo
     spatial["SpatialKernels<br/>Chisel to Verilog"]:::todo
@@ -237,11 +239,14 @@ graph TD
 
 Solid boxes exist; dashed ones do not yet.
 
-The interface is eight operations, and keeping it that small is a deliberate,
+The interface is nine operations, and keeping it that small is a deliberate,
 ongoing constraint rather than a happy accident. Restart bookkeeping, KKT
 evaluation and infeasibility certificates all run on the host, at evaluation
 points tens of iterations apart, precisely so they never become something a
-backend has to implement. Adding a ninth operation should feel expensive.
+backend has to implement. Prima 0.3.0 added the ninth, `squaredNormsAndDot`, which
+folds the step's three reductions into one call, and it was expensive in exactly
+this sense: every implementation of `Kernels` had to gain it, noaidi's
+`KernelSplit` timing wrapper included. A tenth should feel the same.
 
 `Vec` and `Mat` are abstract type members, so a backend can hold iterates in
 device memory and the solver loop never sees a host array. The CPU reference

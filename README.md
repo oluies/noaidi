@@ -152,7 +152,7 @@ once — the property that makes per-matrix specialisation a per-solve cost rath
 than a per-iteration one.
 
 **The full backend now exists, it is correct, and it is a thousand times slower
-than the CPU.** `CyfraKernels` implements all eight operations, passes
+than the CPU.** `CyfraKernels` implements every `Kernels` operation (nine since Prima 0.3.0), passes
 `KernelContractSuite` unchanged — the same file the reference backend is held
 to — and solves whole LPs to the reference objective with `MixedPrecision`
 finishing on the host. Microseconds per iteration:

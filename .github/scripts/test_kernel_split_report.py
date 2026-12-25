@@ -45,8 +45,17 @@ def entry(backend, wall, kernels, iterations, ops, trials=None):
     lines = [f"backend: {backend}",
              f"iterations {iterations} (line-search trials {trials})",
              f"wall clock {wall} ms, in kernels {kernels} ms"]
-    for name, (us, calls) in ops.items():
-        lines.append(f"  {name}       {us} ms   10.0%   {calls} calls   {us} us/call")
+    # `ms` is the op's total, as the harness prints it; the per-call column is
+    # derived from it, as the harness derives it from unrounded nanoseconds. It used
+    # to repeat the total, which nothing read until the reporter began to.
+    # In the fixture's own locale: a total written with a decimal comma, as a JVM set to
+    # a European locale prints it, gets its per-call figure printed the same way.
+    for name, (ms, calls, *rate) in ops.items():
+        us = rate[0] if rate else (1000.0 * float(ms.replace(",", ".")) / calls if calls else 0.0)
+        per = f"{float(us):.1f}"
+        if "," in ms:
+            per = per.replace(".", ",")
+        lines.append(f"  {name}       {ms} ms   10.0%   {calls} calls   {per} us/call")
     return "\n".join(lines) + "\n"
 
 
@@ -255,6 +264,18 @@ check("a spread under the noise budget keeps the correction",
       "drift **0.994**" in out
       and "drift-corrected" in out
       and "the correction is not usable" not in out, out)
+
+# An operation called 28 times, as `squaredNorm` is since Prima 0.3.0 left it to the
+# restarts. Its totals print as 1.4 and 0.3 ms, which `total / calls` turns into 50.0
+# and 10.7 us -- 4.67x. The harness's own per-call column, from unrounded
+# nanoseconds, says 51.7 and 9.2: 5.62x. The report has to use the second.
+rounded = (entry("scala-reference", "200.0", "200.0", 100,
+                 {"spmv": ("100.0", 1000), "squaredNorm": ("1.4", 28, 51.7)}) +
+           entry("scala-vector-8", "150.0", "150.0", 100,
+                 {"spmv": ("100.0", 1000), "squaredNorm": ("0.3", 28, 9.2)}))
+out = run(rounded)
+check("a rarely called operation is timed from the harness's per-call figure",
+      "| `squaredNorm` | 51.7 µs | 9.2 µs | 5.62x |" in out and "4.67x" not in out, out)
 
 out = run("nothing useful here\n")
 check("says so when there are no runs", "No runs found" in out, out)

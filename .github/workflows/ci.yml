@@ -739,7 +739,8 @@ jobs:
             echo "## Kernel split on x86_64"
             echo
             echo "Backend names carry the lane count and the coverage:"
-            echo "\`scala-vector-N\` widens three operations, \`scala-vector-N-all\` widens six."
+            echo "\`scala-vector-N\` widens four operations (\`dot\`, \`squaredNorm\`, \`normsAndDot\`, \`primalStep\`),"
+            echo "and \`scala-vector-N-all\` widens seven, adding \`axpby\`, \`scale\` and \`dualStep\`."
             echo
             echo '```'
             echo "$rows"

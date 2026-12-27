@@ -683,8 +683,8 @@ object HorizonScaling:
     require(
       Runtime.getRuntime.maxMemory / 1073741824.0 >= needed,
       f"this ladder reaches $widest%d snapshots, which needs about $needed%.1f GiB for the " +
-        "model and the solve, twice what was measured. Raise the heap -- " +
-        """sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx6g" ; ...' -- """ +
+        "model and the solve, scaled from a measurement at 13,140 snapshots. Raise the heap -- " +
+        s"""sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx${math.ceil(needed).toInt}g" ; ...' -- """ +
         "rather than discovering this on the last rung.",
     )
 

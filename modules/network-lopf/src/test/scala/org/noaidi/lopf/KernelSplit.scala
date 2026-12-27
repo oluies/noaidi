@@ -2,8 +2,9 @@ package org.noaidi.lopf
 
 import java.nio.file.{Path, Paths}
 import org.noaidi.network.{CsvReader, Schema}
-import io.github.oluies.prima.{PdhgParams, Pdhg, SparseMatrix}
-import io.github.oluies.prima.kernels.{KernelCapabilities, Kernels, ScalaKernels, VectorKernels}
+import io.github.oluies.prima.{LpProblem, LpSolution, PdhgParams, Pdhg, SparseMatrix}
+import io.github.oluies.prima.kernels.{KernelCapabilities, Kernels, ParallelKernels, ScalaKernels,
+                                      VectorKernels}
 
 /** Where a PDHG solve's time actually goes, per kernel operation.
   *
@@ -144,6 +145,58 @@ object KernelSplit:
   private def goldens: Path =
     Paths.get(sys.env.getOrElse("NOAIDI_GOLDENS", "reference/goldens"))
 
+  /** One timed solve: wall clock, this thread's CPU time and the whole process's.
+    *
+    * The thread's CPU time is the solve's when the solve is single-threaded, and unlike wall
+    * clock it does not count time spent waiting for a core on a loaded host. It misses the
+    * worker threads of `ParallelKernels`, which is what the process's CPU time is for. That
+    * one also counts the JIT and GC threads, so it is an upper bound rather than the solve's
+    * own figure. Each is read once around the solve, never per kernel call: they cost far more
+    * than `nanoTime`, and charged 250,000 times would distort what they measure.
+    */
+  private final case class Timed(solution: LpSolution, wall: Double, cpu: Double, processCpu: Double)
+
+  private def timed(solve: => LpSolution): Timed =
+    val threads = java.lang.management.ManagementFactory.getThreadMXBean
+    val os = java.lang.management.ManagementFactory.getOperatingSystemMXBean
+      .asInstanceOf[com.sun.management.OperatingSystemMXBean]
+    val cpu0  = threads.getCurrentThreadCpuTime
+    val proc0 = os.getProcessCpuTime
+    val t0    = System.nanoTime()
+    val solution = solve
+    Timed(solution, (System.nanoTime() - t0) / 1e6, (threads.getCurrentThreadCpuTime - cpu0) / 1e6,
+          (os.getProcessCpuTime - proc0) / 1e6)
+
+  /** The lines both paths print after the timings: process CPU, and the solution's bits.
+    *
+    * `Arrays.hashCode` of a `double[]` hashes `doubleToLongBits` of every element, so equal
+    * fingerprints mean the same primal and dual to the last bit, not merely the same objective.
+    */
+  private def printTail(solution: LpSolution, processCpu: Double): Unit =
+    // A typed copy: `Arrays.hashCode` takes an `Array[Double]`, and `IArray`'s own `toArray`
+    // is deprecated as unsafe; this is the replacement its deprecation names.
+    def bits(v: IArray[Double]): Int =
+      val copy: Array[Double] = IArray.genericWrapArray(v).toArray
+      java.util.Arrays.hashCode(copy)
+    println(f"warm solve process CPU ${processCpu}%.1f ms (every thread, JIT and GC included)")
+    println(f"solution fingerprint primal ${bits(solution.primal)}%08x dual ${bits(solution.dual)}%08x")
+
+  /** `ParallelKernels` with `threads` workers, cold solve then timed warm solve. */
+  private def timeParallel(problem: LpProblem, params: PdhgParams, threads: Int): Unit =
+    val k = ParallelKernels(threads)
+    try
+      println(s"backend: ${k.capabilities.name} (${k.threads} threads)")
+      val coldStart = System.nanoTime()
+      Pdhg.solveWith(problem, params, k)
+      val cold = (System.nanoTime() - coldStart) / 1e6
+      val Timed(solution, wall, cpu, processCpu) = timed(Pdhg.solveWith(problem, params, k))
+      println(s"status ${solution.status}, objective ${solution.objectiveValue}")
+      println(f"cold solve ${cold}%.1f ms, warm solve ${wall}%.1f ms")
+      println(f"warm solve CPU ${cpu}%.1f ms (this thread)")
+      printTail(solution, processCpu)
+      println(f"iterations ${solution.iterations}%d")
+    finally k.close()
+
   def main(args: Array[String]): Unit =
     val name      = args.headOption.getOrElse("scigrid-de")
     val tolerance = args.lift(1).map(_.toDouble).getOrElse(1e-4)
@@ -186,6 +239,13 @@ object KernelSplit:
     // measured run deoptimised and re-profiled. Both effects are charged per
     // call, both fall hardest on the operations being compared, and both push in
     // the direction that understates the vector backend.
+    // `ParallelKernels` (Prima 0.4.0) divides the matrix into row blocks, so its `Mat` is not a
+    // `SparseMatrix` and `Instrumented` cannot wrap it -- and a per-kernel split means little
+    // across threads anyway. It is timed whole instead, on the same lines as the rest.
+    if backend.startsWith("parallel-") then
+      timeParallel(problem, params, backend.stripPrefix("parallel-").toInt)
+      return
+
     val inner: ArrayKernels = backend match
       case "vector" =>
         require(VectorKernels.isAvailable, "jdk.incubator.vector not resolved; pass --add-modules")
@@ -210,24 +270,17 @@ object KernelSplit:
     val cold = (System.nanoTime() - coldStart) / 1e6
     k.reset()
 
-    // CPU time as well as wall clock, for the whole warm solve. The solve is single-threaded,
-    // so this thread's CPU time is the solve's, and unlike wall clock it does not count time
-    // spent waiting for a core on a loaded host -- which swamped the 0.3.0 against 0.3.1
-    // comparison on oluies/prima#38. Read once around the solve rather than per kernel call:
-    // `getCurrentThreadCpuTime` costs far more than `nanoTime`, and charged 250,000 times it
-    // would distort the very split it was meant to clean.
-    val threads = java.lang.management.ManagementFactory.getThreadMXBean
-    val cpu0 = threads.getCurrentThreadCpuTime
-    val t0 = System.nanoTime()
-    val solution = Pdhg.solveWith(problem, params, k)
-    val wall = (System.nanoTime() - t0) / 1e6
-    val cpu  = (threads.getCurrentThreadCpuTime - cpu0) / 1e6
+    // CPU time as well as wall clock, for the whole warm solve -- see `timed`. Machine load
+    // swamped the 0.3.0 against 0.3.1 comparison on oluies/prima#38, and CPU time does not
+    // count waiting for a core.
+    val Timed(solution, wall, cpu, processCpu) = timed(Pdhg.solveWith(problem, params, k))
 
     try
       println(s"status ${solution.status}, objective ${solution.objectiveValue}")
       println(f"cold solve ${cold}%.1f ms, warm solve ${wall}%.1f ms")
       // Its own line, so the reporter's patterns for the lines around it are untouched.
       println(f"warm solve CPU ${cpu}%.1f ms (this thread)")
+      printTail(solution, processCpu)
       // Both, and labelled. The reporter normalises on `iterations`; `trials`
       // is here because a differing rejection rate is itself a result -- it is
       // the reassociated reductions changing which steps the line search

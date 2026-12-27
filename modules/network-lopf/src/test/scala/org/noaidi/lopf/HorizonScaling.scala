@@ -101,9 +101,8 @@ import io.github.oluies.prima.{Pdhg, PdhgParams, SolveStatus}
   * ... HorizonScaling --hours 4,2 --time-limit 7200 --out horizon-2h.txt
   *
   * # 3. the horizon itself, at and around the target. The heap guard asks for about
-  * #    11 GiB at 13,140 snapshots, so this one needs its own -Xmx rather than the 8g
-  * #    above -- which it was documented with, and would have been refused by.
-  * sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx14g" ; \
+  * #    5.4 GiB at 13,140 snapshots, so the 8g above is enough here too.
+  * sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx8g" ; \
   *   networkLopf / Test / runMain org.noaidi.lopf.HorizonScaling \
   *     --hours 2 --copies 2,3 --time-limit 21600 --out horizon-3y.txt'
   *
@@ -119,11 +118,7 @@ import io.github.oluies.prima.{Pdhg, PdhgParams, SolveStatus}
   *
   * The heap is not optional and the harness refuses to start without enough of it: an OOM
   * forty minutes into the last rung is the one failure that wastes a whole run. The
-  * threshold was set when `LpBuilder` held every row as boxed tuples until `build()`. Since
-  * Prima 0.3.0 (oluies/prima#50) it copies each row into primitive arrays as it is added --
-  * 47 bytes per nonzero against 133 before, by Prima's own measurement -- so the threshold
-  * is now generous. It has not been re-measured, and erring this way costs a refusal rather
-  * than a run.
+  * threshold is measured, on Prima 0.4.0 -- see the comment at the check.
   *
   * Flags, all optional:
   *
@@ -670,19 +665,26 @@ object HorizonScaling:
     yield Rung(c, h, base.snapshotCount * subs * c)).sortBy(_.snapshots)
 
     // Before anything is read, let alone solved. The last rung is where the heap bites and
-    // it is an hour in, which is the one place a check like this pays for itself. The
-    // coefficient is calibrated on the measured base network -- 365 snapshots inside 4 GiB
-    // with room over -- and is deliberately generous, since the cost of being wrong in this
-    // direction is a refusal and in the other direction is a wasted afternoon. Calibrated on
-    // Prima 0.2.0's boxed `LpBuilder`; 0.3.0 needs less, by how much is not measured.
+    // it is an hour in, which is the one place a check like this pays for itself.
+    //
+    // Measured on Prima 0.4.0 at the widest rung the docs run, `--hours 2 --copies 3` on
+    // `nordic-today`: 13,140 snapshots, 2.06 M columns and 2.48 M nonzeros with stability off,
+    // 2.13 M and 2.81 M with it on. Built and stepped once (`--max-iter 1`, which allocates the
+    // solver's working vectors as a full solve does) under `-Xmn256m -Xlog:gc`, the heap peaked
+    // at 2.28 GiB before a collection with stability off and 2.08 GiB on, and at 0.83 and 1.71
+    // GiB live after one. With `--expand wind_onshore,wind_offshore,solar` and stability on --
+    // 696,420 rows and 3.36 M nonzeros, the largest model it builds -- 1.97 and 1.72 GiB. The
+    // coefficient gives 5.4 GiB there: a factor of two and more over
+    // what was used, since the cost of being wrong in this direction is a refusal and in the
+    // other is a wasted afternoon. It was 2.0 + widest / 1500 -- 10.8 GiB at that rung -- set on
+    // Prima 0.2.0's builder, which boxed every row until `build()` (oluies/prima#50 ended that).
     val widest = if rungs.isEmpty then base.snapshotCount else rungs.map(_.snapshots).max
-    val needed = 2.0 + widest / 1500.0
+    val needed = 1.0 + widest / 3000.0
     require(
       Runtime.getRuntime.maxMemory / 1073741824.0 >= needed,
-      f"this ladder reaches $widest%d snapshots, which needs about $needed%.0f GiB for the " +
-        "model and the solve (a threshold set on Prima 0.2.0's builder, likely generous " +
-        "now). Raise the heap -- " +
-        """sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx12g" ; ...' -- """ +
+      f"this ladder reaches $widest%d snapshots, which needs about $needed%.1f GiB for the " +
+        "model and the solve, twice what was measured. Raise the heap -- " +
+        """sbt --batch '; set networkLopf / Test / javaOptions += "-Xmx6g" ; ...' -- """ +
         "rather than discovering this on the last rung.",
     )
 

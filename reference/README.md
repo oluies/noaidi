@@ -210,3 +210,9 @@ All 287 agree. Before Prima 0.2.0, four did not: hundredfold-load networks with 
 can be built to meet the load, which HiGHS proves infeasible and Prima, with presolve on, ran
 to its iteration limit ([oluies/prima#27](https://github.com/oluies/prima/issues/27)). A scenario known to disagree goes in `KNOWN`, strictly: once it agrees, the
 run fails until the entry is removed.
+
+`scigrid-de` is left out of that run, since each of its solves takes a minute or two, and
+`.github/workflows/prima-scigrid.yml` runs its seven scenarios weekly instead, with tolerances
+loosened to the 1e-6 it is solved to. Six agree; `renewables-scarce` is a known failure, a
+presolve bug that leaves one binding bound's dual at zero
+([oluies/prima#80](https://github.com/oluies/prima/issues/80)).

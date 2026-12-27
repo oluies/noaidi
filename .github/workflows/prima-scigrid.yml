@@ -1,0 +1,75 @@
+name: Prima on scigrid-de scenarios
+
+# The scenario sweep on `scigrid-de`, the one golden it leaves out of every CI run.
+#
+# `reference/test_prima_scenarios.py` runs 41 networks on every pull request and skips
+# `scigrid-de` because each of its solves takes minutes: 585 buses and 60,552 columns, solved
+# to 1e-6, seven scenarios, against HiGHS each time. It is also the only realistic-scale
+# network the port has, so a scenario that breaks only at that size would otherwise go
+# unseen. Weekly, and on demand, rather than per pull request.
+#
+# Same pins and install as `prima-vs-highs` in ci.yml, on purpose: a difference here should
+# be the network's, not the environment's. Keep the two in step when either moves.
+
+on:
+  schedule:
+    # Wednesdays at 07:00 UTC, clear of Monday's Scala Steward and drift runs.
+    - cron: "0 7 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prima-scigrid
+  cancel-in-progress: false
+
+jobs:
+  scigrid-scenarios:
+    name: Prima against HiGHS on scigrid-de scenarios
+    runs-on: ubuntu-latest
+    # Seven scenarios, each a HiGHS solve and a Prima solve to 1e-6 (about two minutes on a
+    # laptop, more on a runner). Generous, since running out cancels the job and loses the log.
+    timeout-minutes: 120
+    env:
+      HIGHSPY_VERSION: "1.16.1"
+      LINOPY_VERSION: "0.10.1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install the pinned PyPSA and prima-lp
+        id: install
+        run: |
+          set -euo pipefail
+          pinned=$(python3 -c "import json; print(json.load(open('reference/goldens/manifest.json'))['versions']['pypsa'])")
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --upgrade pip
+          # The quoted value only: a trailing comment such as `// scala-steward:off` stays out.
+          prima=$(sed -n 's/^val primaVersion *= *"\([^"]*\)".*/\1/p' build.sbt)
+          if [ -z "$prima" ]; then
+            echo "::error file=build.sbt::no 'val primaVersion = \"...\"' line for this workflow to read"
+            exit 1
+          fi
+          if ! "$RUNNER_TEMP/venv/bin/pip" install --quiet "pypsa==$pinned" \
+              "highspy==$HIGHSPY_VERSION" "linopy==$LINOPY_VERSION" "prima-lp[pypsa]==$prima"; then
+            echo "::error file=build.sbt::could not install prima-lp $prima with PyPSA $pinned, highspy $HIGHSPY_VERSION and linopy $LINOPY_VERSION -- a new Prima has to be on PyPI as well as on Maven Central"
+            exit 1
+          fi
+          echo "Prima $prima, PyPSA $pinned, highspy $HIGHSPY_VERSION, linopy $LINOPY_VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Solve scigrid-de's scenarios with HiGHS and Prima
+        run: |
+          set -uo pipefail
+          # The status is kept rather than allowed to end the step, so the summary below is
+          # written on a failure too -- which is when it is read.
+          status=0
+          "$RUNNER_TEMP/venv/bin/python" reference/test_prima_scenarios.py scigrid-de > scigrid.log 2>&1 || status=$?
+          grep -E '^(ok|known|FAIL)|notices|agree|Error|Traceback' scigrid.log | tee scigrid.txt || true
+          {
+            echo "## Prima against HiGHS on scigrid-de scenarios"
+            echo '```'
+            cat scigrid.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

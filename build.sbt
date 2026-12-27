@@ -270,6 +270,10 @@ lazy val networkLopf = project
   .settings(commonSettings)
   .settings(
     name := "network-lopf",
+    // JVM-only sources, beside the shared `src/main/scala` that `networkLopfJs` compiles too.
+    // `ParallelPdhg` is here because Prima's `ParallelKernels` runs threads, and its Scala.js
+    // build has neither the class nor threads to run.
+    Compile / unmanagedSourceDirectories += baseDirectory.value / "src" / "main" / "scala-jvm",
     libraryDependencies ++= Seq(
       "io.github.oluies" %% "prima-core"   % primaVersion,
       "io.github.oluies" %% "prima-ojalgo" % primaVersion % Test,

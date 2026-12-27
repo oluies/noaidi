@@ -185,7 +185,7 @@ always, and dispatch, flows and prices where the determinacy record says they ar
 
 ```bash
 # prima-lp at `primaVersion` in build.sbt, highspy and linopy as CI pins them (ci.yml)
-uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]==0.4.0" "highspy==1.16.1" "linopy==0.10.1"
+uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]==0.4.1" "highspy==1.16.1" "linopy==0.10.1"
 ./reference/.venv/bin/python reference/test_prima_solver.py            # every network
 ./reference/.venv/bin/python reference/test_prima_solver.py scigrid-de # or some
 ```
@@ -213,6 +213,6 @@ run fails until the entry is removed.
 
 `scigrid-de` is left out of that run, since each of its solves takes a minute or two, and
 `.github/workflows/prima-scigrid.yml` runs its seven scenarios weekly instead, with tolerances
-loosened to the 1e-6 it is solved to. Six agree; `renewables-scarce` is a known failure, a
-presolve bug that leaves one binding bound's dual at zero
-([oluies/prima#80](https://github.com/oluies/prima/issues/80)).
+loosened to the 1e-6 it is solved to. All seven agree. Its first run found a presolve bug that
+left one binding bound's dual at zero
+([oluies/prima#80](https://github.com/oluies/prima/issues/80)), fixed in Prima 0.4.1.

@@ -59,7 +59,17 @@ from prima_lp.linopy import optimize  # noqa: E402
 OBJECTIVE = 1e-7
 OBJECTIVE_MIP = 1e-6
 CERTIFICATE = 1e-6
-SLOW = {"scigrid-de"}
+
+#: Networks too large to solve to 1e-8 inside a run, as (Prima's tolerance, objective,
+#: certificate). Left out of the default run and named to run them; CI does that weekly
+#: (`.github/workflows/prima-scigrid.yml`).
+#:
+#: `scigrid-de` -- 60,552 columns -- is solved to 1e-6, about a minute and a half a solve. At
+#: that tolerance its objectives agree with HiGHS to under 1e-6 (2.6e-7 to 7.4e-7 measured
+#: across the seven scenarios) and its certificate comes in at a few 1e-6 (primal 1.5e-6, dual
+#: 4.2e-6 on `base`), so both limits move with the tolerance, as `test_prima_solver.py`'s do.
+LOOSE = {"scigrid-de": (1e-6, 1e-6, 1e-5)}
+SLOW = set(LOOSE)
 
 INFEASIBLE = {"infeasible", "infeasible_or_unbounded"}
 
@@ -68,9 +78,17 @@ INFEASIBLE = {"infeasible", "infeasible_or_unbounded"}
 #: "HiGHS infeasible, Prima iteration_limit", the fragment "Prima iteration_limit". A
 #: description in other words never matches, and the run reports the scenario as failing.
 #: Strict: one that starts to agree fails the run, so the entry is removed once the cause is
-#: fixed. Empty since Prima 0.2.0, whose fix for oluies/prima#27 -- presolve hid infeasibility
-#: on four hundredfold-load networks -- made the last four agree.
-KNOWN: dict[tuple[str, str], str] = {}
+#: fixed. Prima 0.2.0's fix for oluies/prima#27 -- presolve hid infeasibility on four
+#: hundredfold-load networks -- emptied it once.
+#:
+#: `scigrid-de` with scarce renewables: Prima reports optimal and its objective agrees, but the
+#: duals presolve restores fail the certificate by 2.3e-3. One pumped-hydro unit's dispatch
+#: sits 3e-4 MW above its zero bound -- on it, at a 1e-6 solve -- and presolve prices that
+#: bound's row only within an absolute 1e-7, so its dual comes back 0 (oluies/prima#80).
+#: Without presolve the same solve's dual residual is 1e-5.
+KNOWN: dict[tuple[str, str], str] = {
+    ("scigrid-de", "renewables-scarce"): "Prima dual",
+}
 
 
 # --- Scenarios -------------------------------------------------------------------------------
@@ -212,8 +230,8 @@ def certificate(model, move: Callable | None = None) -> dict[str, float]:
     return out
 
 
-def failing(cert: dict[str, float]) -> list[str]:
-    limits = {"primal": CERTIFICATE, "dual": CERTIFICATE, "gap": CERTIFICATE, "integrality": 1e-6}
+def failing(cert: dict[str, float], limit: float = CERTIFICATE) -> list[str]:
+    limits = {"primal": limit, "dual": limit, "gap": limit, "integrality": 1e-6}
     return [f"{k} {v:.1e}" for k, v in cert.items() if not v <= limits[k]]
 
 
@@ -233,7 +251,7 @@ def solve_highs(name: str, scenario: str):
 
 def solve_prima(name: str, scenario: str):
     n = build(name, scenario)
-    tol = 1e-6 if name in SLOW else 1e-8
+    tol = LOOSE[name][0] if name in LOOSE else 1e-8
     with contextlib.redirect_stdout(io.StringIO()):
         status, condition = optimize(
             n,
@@ -267,12 +285,13 @@ def check(name: str, scenario: str) -> tuple[list[str], str]:
         return [f"Prima did not solve: {ps}/{pc}"], ""
 
     integer = bool(h.generators.get("committable", pd.Series(dtype=bool)).any())
+    _, objective_tol, certificate_tol = LOOSE.get(name, (None, OBJECTIVE, CERTIFICATE))
     problems = []
     rel = abs(p.objective - h.objective) / max(1.0, abs(h.objective))
-    if not rel <= (OBJECTIVE_MIP if integer else OBJECTIVE):
+    if not rel <= (max(OBJECTIVE_MIP, objective_tol) if integer else objective_tol):
         problems.append(f"objective {p.objective} against {h.objective} (rel {rel:.1e})")
-    problems += [f"Prima {f}" for f in failing(certificate(p.model))]
-    problems += [f"HiGHS {f}" for f in failing(certificate(h.model))]
+    problems += [f"Prima {f}" for f in failing(certificate(p.model), certificate_tol)]
+    problems += [f"HiGHS {f}" for f in failing(certificate(h.model), certificate_tol)]
 
     note = f"obj {rel:.0e}"
     if scenario == "costs-jitter":

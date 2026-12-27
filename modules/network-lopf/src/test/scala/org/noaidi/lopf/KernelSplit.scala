@@ -210,13 +210,24 @@ object KernelSplit:
     val cold = (System.nanoTime() - coldStart) / 1e6
     k.reset()
 
+    // CPU time as well as wall clock, for the whole warm solve. The solve is single-threaded,
+    // so this thread's CPU time is the solve's, and unlike wall clock it does not count time
+    // spent waiting for a core on a loaded host -- which swamped the 0.3.0 against 0.3.1
+    // comparison on oluies/prima#38. Read once around the solve rather than per kernel call:
+    // `getCurrentThreadCpuTime` costs far more than `nanoTime`, and charged 250,000 times it
+    // would distort the very split it was meant to clean.
+    val threads = java.lang.management.ManagementFactory.getThreadMXBean
+    val cpu0 = threads.getCurrentThreadCpuTime
     val t0 = System.nanoTime()
     val solution = Pdhg.solveWith(problem, params, k)
     val wall = (System.nanoTime() - t0) / 1e6
+    val cpu  = (threads.getCurrentThreadCpuTime - cpu0) / 1e6
 
     try
       println(s"status ${solution.status}, objective ${solution.objectiveValue}")
       println(f"cold solve ${cold}%.1f ms, warm solve ${wall}%.1f ms")
+      // Its own line, so the reporter's patterns for the lines around it are untouched.
+      println(f"warm solve CPU ${cpu}%.1f ms (this thread)")
       // Both, and labelled. The reporter normalises on `iterations`; `trials`
       // is here because a differing rejection rate is itself a result -- it is
       // the reassociated reductions changing which steps the line search

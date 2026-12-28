@@ -308,6 +308,11 @@ object UnitCommitment:
       }
     }
 
+    // An energy budget over the horizon, the rows `Lopf` builds from the same module (#179).
+    // Over `p` alone, as PyPSA's `define_total_supply_constraints`: a committed unit's status
+    // does not enter it.
+    EnergySum.constrain(generators, network, snapshots, (id, t) => columns(("p", id, t)), builder)
+
     val (problem, _) = builder.build()
 
     // Only the status variables are integer. `su` and `sd` follow from them.
@@ -483,16 +488,8 @@ object UnitCommitment:
     // it now.
     generators.foreach { table =>
       table.ids.foreach { id =>
-        // An energy budget and a set point: `Lopf` builds both, as `EnergySum` and
-        // `FixedDispatch`, and this model added neither row. The defaults are -inf, +inf and NaN.
-        Seq("e_sum_min", "e_sum_max").foreach { attribute =>
-          val value = table.float(attribute, id)
-          if value.isFinite then
-            throw new UnsupportedNetwork(
-              s"generator '$id' has $attribute = $value; PyPSA bounds its energy over the horizon " +
-                "there, and this commitment model has no energy-budget row. Lopf builds it"
-            )
-        }
+        // A set point: `Lopf` builds it, as `FixedDispatch`, and this model has no such row.
+        // The default is NaN. (An energy budget was refused here too, and is built now, #179.)
         val setPoint = (("statically", table.float("p_set", id)) +:
           network.snapshots.indices.map(t => (s"at snapshot $t", table.valueAt("p_set", id, t))))
           .find(_._2.isFinite)

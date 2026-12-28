@@ -78,17 +78,15 @@ INFEASIBLE = {"infeasible", "infeasible_or_unbounded"}
 #: "HiGHS infeasible, Prima iteration_limit", the fragment "Prima iteration_limit". A
 #: description in other words never matches, and the run reports the scenario as failing.
 #: Strict: one that starts to agree fails the run, so the entry is removed once the cause is
-#: fixed. Prima 0.2.0's fix for oluies/prima#27 -- presolve hid infeasibility on four
-#: hundredfold-load networks -- emptied it once.
+#: fixed. Empty, twice now:
 #:
-#: `scigrid-de` with scarce renewables: Prima reports optimal and its objective agrees, but the
-#: duals presolve restores fail the certificate by 2.3e-3. One pumped-hydro unit's dispatch
-#: sits 3e-4 MW above its zero bound -- on it, at a 1e-6 solve -- and presolve prices that
-#: bound's row only within an absolute 1e-7, so its dual comes back 0 (oluies/prima#80).
-#: Without presolve the same solve's dual residual is 1e-5.
-KNOWN: dict[tuple[str, str], str] = {
-    ("scigrid-de", "renewables-scarce"): "Prima dual",
-}
+#: - Prima 0.2.0 fixed oluies/prima#27, where presolve hid infeasibility on four
+#:   hundredfold-load networks.
+#: - Prima 0.4.1 fixed oluies/prima#80, found on `scigrid-de` with scarce renewables: presolve
+#:   priced a bound's row only within an absolute 1e-7 of it, so a pumped-hydro unit sitting
+#:   3e-4 MW above its zero bound at a 1e-6 solve got a zero dual, and the certificate failed
+#:   by 2.3e-3. On 0.4.1 the same solve, with the same point and objective, comes in at 3.3e-14.
+KNOWN: dict[tuple[str, str], str] = {}
 
 
 # --- Scenarios -------------------------------------------------------------------------------

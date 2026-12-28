@@ -1,0 +1,4 @@
+name,bus,sign
+dA,A,-1.0
+inj,B,1.0
+dB,B,-1.0

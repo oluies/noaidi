@@ -434,8 +434,30 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
     ))
   }
 
-  test("a non-default sign is refused") {
-    refusesWith("sign")(midWith("sign", "-1.0", "1.0"))
+  test("a non-default sign on a generator and a load enters the balance as PyPSA's does") {
+    assume(available, "goldens missing")
+    // The commitment golden plus `flex`, a generator with sign -1 -- a consumer bidding 20 --
+    // and `inj`, a load with sign +1, so an injection of 25 (#178). This used to be refused,
+    // and before that solved with both signs at their defaults, for 11,400.
+    val network = fixtureWith(
+      "generators.csv" ->
+        """name,bus,control,p_nom,p_min_pu,marginal_cost,committable,start_up_cost,shut_down_cost,min_up_time,min_down_time,sign
+          |base,bus,Slack,150.0,0.4,10.0,True,500.0,200.0,3,2,1.0
+          |mid,bus,PQ,100.0,0.3,30.0,True,200.0,100.0,1,2,1.0
+          |peak,bus,PQ,80.0,0.0,80.0,False,0.0,0.0,0,0,1.0
+          |flex,bus,PQ,30.0,0.0,-20.0,False,0.0,0.0,0,0,-1.0
+          |""".stripMargin,
+      "loads.csv" -> "name,bus,sign\nd,bus,-1.0\ninj,bus,1.0\n",
+      "loads-p_set.csv" ->
+        ",d,inj\n0,200.0,25.0\n1,100.0,25.0\n2,200.0,25.0\n3,120.0,25.0\n4,90.0,25.0\n5,100.0,25.0\n6,190.0,25.0\n7,210.0,25.0\n",
+    )
+    val result = UnitCommitment.solve(network, params)
+    // PyPSA 1.4.0 with HiGHS on this network.
+    assertEqualsDouble(result.objective, 12050.0, 1e-3, s"${result.solution}")
+    // `flex` soaks up what `mid`'s minimum leaves over, and runs flat out while `mid` is off.
+    Seq(5.0, 30.0, 5.0, 30.0, 30.0, 30.0, 15.0, 0.0).zipWithIndex.foreach { (expected, t) =>
+      assertEqualsDouble(result.output("flex", t), expected, 1e-4, s"flex at snapshot $t")
+    }
   }
 
   test("a fixed unit whose p_min_pu is above its p_max_pu is refused rather than swapped") {

@@ -486,30 +486,39 @@ object Lopf:
       (branch, delays(branch.spec.name), byBus)
     }
 
+    // Each one-port's term carries its `sign`, and a load's `p_set` enters as `-sign * p_set`
+    // (`define_nodal_balance_constraints`, #178). The defaults, +1 and a load's -1, multiply
+    // exactly, so a network that leaves `sign` alone gets the same LP to the bit.
+    def signs(table: ComponentTable): Map[String, Double] =
+      table.ids.map(id => id -> table.float("sign", id)).toMap
+    val generatorSigns = generators.map(signs)
+    val storageSigns   = storage.map(signs)
+    val storeSigns     = stores.map(signs)
+
     snapshots.foreach { t =>
       buses.foreach { bus =>
         val terms = mutable.ArrayBuffer.empty[(Int, Double)]
 
-        generatorsOnBus.foreach { (g, byBus) =>
+        generatorsOnBus.zip(generatorSigns).foreach { case ((g, byBus), sign) =>
           at(byBus, bus).foreach { id =>
-            terms += ((columns((g.spec.name, id, t)), 1.0))
+            terms += ((columns((g.spec.name, id, t)), sign(id)))
           }
         }
 
         // A storage unit injects what it discharges and withdraws what it
         // charges. `spill` never reaches the bus -- it is inflow leaving the
         // system unused, not power.
-        storageOnBus.foreach { byBus =>
+        storageOnBus.zip(storageSigns).foreach { (byBus, sign) =>
           at(byBus, bus).foreach { id =>
-            terms += ((columns((Storage.Dispatch, id, t)), 1.0))
-            terms += ((columns((Storage.Store, id, t)), -1.0))
+            terms += ((columns((Storage.Dispatch, id, t)), sign(id)))
+            terms += ((columns((Storage.Store, id, t)), -sign(id)))
           }
         }
 
         // A store's `p` is already signed: positive discharges into the bus.
-        storesOnBus.foreach { byBus =>
+        storesOnBus.zip(storeSigns).foreach { (byBus, sign) =>
           at(byBus, bus).foreach { id =>
-            terms += ((columns((Stores.Power, id, t)), 1.0))
+            terms += ((columns((Stores.Power, id, t)), sign(id)))
           }
         }
 
@@ -543,7 +552,8 @@ object Lopf:
         // skipped, so that load counts as zero at that snapshot (#185). Summing it whole put
         // NaN on the right-hand side and crashed the builder, naming nothing.
         val demand = loadsOnBus.map { (loads, byBus) =>
-          at(byBus, bus).map(loads.valueAt("p_set", _, t)).filterNot(_.isNaN).sum
+          at(byBus, bus).map(id => -loads.float("sign", id) * loads.valueAt("p_set", id, t))
+            .filterNot(_.isNaN).sum
         }.sum
 
         builder.equalityConstraint(terms.toSeq, demand)

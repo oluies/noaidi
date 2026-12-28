@@ -1245,6 +1245,53 @@ def angle_limit():
     return n
 
 
+def signed():
+    """A non-default `sign` on each of the four one-ports whose bus-balance term carries it.
+
+    `define_nodal_balance_constraints` multiplies a generator's `p`, a storage unit's
+    `p_dispatch` and `p_store`, and a store's `p` by the component's `sign`, and puts
+    `-sign * p_set` for each load on the right-hand side. The defaults are +1 for the first
+    three and -1 for a load, so this network flips every one of them:
+
+      - `flex` at A is a generator with sign -1, so its `p` is withdrawn: a flexible consumer
+        bidding 20 (`marginal_cost` -20) against A's price of 10, running at its 30 MW.
+      - `inj` at B is a load with sign +1, so its `p_set` is injected rather than consumed.
+      - `su` at B is a storage unit with sign -1: storing injects and dispatching withdraws.
+      - `st` at B is a store with sign -1: a positive `p` withdraws while it lowers `e`.
+
+    With every sign as written PyPSA pays 4,771.60; with the defaults in their place, 4,971.57.
+    Each sign moves the answer on its own, so none of them is carried by the others.
+    Prices are pinned by `g` at A and `gB` at B, each strictly inside its bounds, and the line
+    is at its rating every snapshot, so A's price is 10 and B's follows `gB`'s cost. The storage
+    unit starts from a set level rather than cyclically, which would leave its state of charge
+    free by a constant offset. The store starts from one too, and off-centre: a cyclic store
+    without losses, or one starting at half full, gives the same answer under either sign.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(3))
+
+    n.add("Bus", "A", v_nom=110.0, carrier="AC")
+    n.add("Bus", "B", v_nom=110.0, carrier="AC")
+    for carrier in ("AC", "gas", "flex", "battery"):
+        n.add("Carrier", carrier)
+
+    n.add("Line", "AB", bus0="A", bus1="B", x=0.1, r=0.01, s_nom=60.0, carrier="AC")
+    n.add("Generator", "g", bus="A", carrier="gas", p_nom=300.0, marginal_cost=10.0)
+    n.add("Generator", "flex", bus="A", carrier="flex", p_nom=30.0, marginal_cost=-20.0,
+          sign=-1.0)
+    n.add("Generator", "gB", bus="B", carrier="gas", p_nom=300.0,
+          marginal_cost=[30.0, 40.0, 35.0])
+    n.add("Load", "dA", bus="A", p_set=[50.0, 60.0, 40.0])
+    n.add("Load", "inj", bus="B", p_set=[5.0, 10.0, 5.0], sign=1.0)
+    n.add("Load", "dB", bus="B", p_set=[100.0, 120.0, 90.0])
+    n.add("StorageUnit", "su", bus="B", carrier="battery", p_nom=20.0, max_hours=2.0,
+          cyclic_state_of_charge=False, state_of_charge_initial=20.0, marginal_cost=1.0,
+          efficiency_store=0.9, efficiency_dispatch=0.9, sign=-1.0)
+    n.add("Store", "st", bus="B", carrier="battery", e_nom=15.0, e_cyclic=False, e_initial=5.0,
+          marginal_cost=0.5, sign=-1.0)
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2701,6 +2748,7 @@ NETWORKS = {
     "tech-capacity-limit": tech_capacity_limit,
     "nominal-set": nominal_set,
     "angle-limit": angle_limit,
+    "signed": signed,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,

@@ -396,20 +396,8 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
   // refused it. The worked examples are on the issues; what these assert is the refusal, and
   // the cases after them that it stops exactly where PyPSA's own reading does.
 
-  // `sign`, which PyPSA multiplies into the bus balance. A generator's default is +1 and a
-  // load's is -1, so each is set to the other's.
-  refuses("a generator with a non-default sign", "sign") {
-    mutate("ac-dc-dispatch", "generators.csv", setColumn(_, "sign", "-1.0"))
-  }
-  refuses("a load with a non-default sign", "sign") {
-    mutate("ac-dc-dispatch", "loads.csv", setColumn(_, "sign", "1.0"))
-  }
-  refuses("a storage unit with a non-default sign", "sign") {
-    mutate("storage-cycle", "storage_units.csv", setColumn(_, "sign", "-1.0"))
-  }
-  refuses("a store with a non-default sign", "sign") {
-    mutate("store-bank", "stores.csv", setColumn(_, "sign", "-1.0"))
-  }
+  // `sign` was refused here and is built now (#178): the bus balance carries it, against the
+  // `signed` golden. Four cases deleted in the change that built it.
 
   // A fixed capacity is built now (#182, the `nominal-set` golden). What stays refused is the
   // two cases PyPSA has no answer for: a `_set` outside `[_min, _max]`, which it reports

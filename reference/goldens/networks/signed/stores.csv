@@ -1,0 +1,2 @@
+name,bus,carrier,e_nom,e_initial,sign,marginal_cost
+st,B,battery,15.0,5.0,-1.0,0.5

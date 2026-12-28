@@ -13,7 +13,8 @@ import org.noaidi.network.*
   * `{p,s,e}_nom_set` was the first to go (#182): `Lopf.build` fixes an extendable asset's
   * capacity to it, against the `nominal-set` golden, and the two cases PyPSA has no answer
   * for -- a `_set` outside `[_min, _max]`, or on a fixed asset -- are refused in
-  * `Expansion.reject`.
+  * `Expansion.reject`. `v_ang_max` went next (#183): `AngleLimit` builds it, against the
+  * `angle-limit` golden.
   *
   * Each check fires only where PyPSA's own reading would change the answer, so a value that
   * PyPSA ignores, or a default, still solves: refusing more than that is the over-refusal
@@ -26,7 +27,6 @@ object Ignored:
 
   def reject(network: Network, refuse: String => Nothing): Unit =
     rejectSign(network, refuse)
-    rejectAngleLimit(network, refuse)
     rejectBusCarrierLimits(network, refuse)
 
   /** `sign` scales a one-port's term in the bus balance, and a load's `p_set` on the right-hand
@@ -43,24 +43,6 @@ object Ignored:
             refuse(
               s"${table.spec.name} '$id' has sign = $sign; PyPSA multiplies its term in the bus " +
                 s"balance by it, and this model writes the default, $default, in its place"
-            )
-        }
-    }
-
-  /** `define_voltage_angle_constraints` caps the angle difference across an AC line or a
-    * transformer at a finite `v_ang_max`, which bounds its flow. `v_ang_min` is deprecated
-    * and ignored upstream, so it is not refused.
-    */
-  def rejectAngleLimit(network: Network, refuse: String => Nothing): Unit =
-    Seq("Line", "Transformer").flatMap(network.table).foreach { table =>
-      if table.static.contains("v_ang_max") then
-        table.ids.foreach { id =>
-          val limit = table.float("v_ang_max", id)
-          val ac    = table.spec.name == "Transformer" || table.string("carrier", id) == "AC"
-          if ac && limit.isFinite then
-            refuse(
-              s"${table.spec.name} '$id' has v_ang_max = $limit degrees; PyPSA caps its voltage " +
-                "angle difference there, which bounds its flow, and this model has no angle rows"
             )
         }
     }

@@ -1198,6 +1198,53 @@ def nominal_set():
     return n
 
 
+def angle_limit():
+    """A voltage-angle limit on an AC line and on a phase-shifting transformer, `v_ang_max`.
+
+    New in PyPSA 1.4.0: `define_voltage_angle_constraints` caps the linearised angle
+    difference across an AC line or a transformer at a finite `v_ang_max`, in degrees. The
+    difference is `x_pu_eff * s` on a line and `x_pu_eff * s + phase_shift` on a transformer,
+    so dividing through gives a bound on the flow:
+
+      line         -cap <= s <= cap,                    cap = deg2rad(v_ang_max) / x_pu_eff
+      transformer  -cap - offset <= s <= cap - offset,  offset = deg2rad(phase_shift) / x_pu_eff
+
+    Both bind here, well below the thermal ratings. Line AB (x = 10 ohm at 110 kV, so
+    x_pu_eff = 10 / 110^2) carries exactly deg2rad(2) / x_pu_eff = 42.237 MW against an
+    s_nom of 500. The transformer (x = 0.1 on 400 MVA, tap 1) has cap 209.44 and an offset of
+    69.81 from its 1 degree shift, so it carries 139.626 MW, not the 209.44 a model that
+    dropped the shift would allow. Without the limits PyPSA serves both loads from the cheap
+    unit for 24,400; with them it pays 62,535.45.
+
+    Prices are pinned: `cheap` at A and the two dear units at B and C are each strictly inside
+    their bounds at every snapshot, so A's price is 20 and B's and C's follow their units'
+    varying costs. The network is radial, so no Kirchhoff cycle is involved, and the bound on
+    each flow is what decides it.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(3))
+
+    n.add("Bus", "A", v_nom=110.0)
+    n.add("Bus", "B", v_nom=110.0)
+    n.add("Bus", "C", v_nom=220.0)
+    for carrier in ("AC", "gas"):
+        n.add("Carrier", carrier)
+    n.buses["carrier"] = "AC"
+
+    n.add("Line", "AB", bus0="A", bus1="B", x=10.0, r=0.1, s_nom=500.0, carrier="AC",
+          v_ang_max=2.0)
+    n.add("Transformer", "AC", bus0="A", bus1="C", x=0.1, r=0.01, s_nom=400.0,
+          phase_shift=1.0, v_ang_max=3.0)
+    n.add("Generator", "cheap", bus="A", carrier="gas", p_nom=1000.0, marginal_cost=20.0)
+    n.add("Generator", "dearB", bus="B", carrier="gas", p_nom=400.0,
+          marginal_cost=[60.0, 80.0, 70.0])
+    n.add("Generator", "dearC", bus="C", carrier="gas", p_nom=400.0,
+          marginal_cost=[90.0, 75.0, 85.0])
+    n.add("Load", "dB", bus="B", p_set=[150.0, 200.0, 120.0])
+    n.add("Load", "dC", bus="C", p_set=[250.0, 300.0, 200.0])
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2653,6 +2700,7 @@ NETWORKS = {
     "operational-limit": operational_limit,
     "tech-capacity-limit": tech_capacity_limit,
     "nominal-set": nominal_set,
+    "angle-limit": angle_limit,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,

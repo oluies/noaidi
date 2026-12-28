@@ -1,0 +1,2 @@
+name,bus0,bus1,x,r,s_nom,carrier,v_ang_max,sub_network
+AB,A,B,10.0,0.1,500.0,AC,2.0,0

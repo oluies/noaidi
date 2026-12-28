@@ -1155,7 +1155,7 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
 
     // And the NaNs, which this case would otherwise drop in silence: every comparison above
     // tests a magnitude, and `NaN <= groupFloor(metric)` is false, so a NaN group is in neither the
-    // hidden set nor the kept one. There are 1,308 of them across 33 of the 43 networks and
+    // hidden set nor the kept one. There are 1,316 of them across 34 of the 44 networks and
     // every single one is `capacity_factor` for a `Load` -- upstream dividing by an
     // `optimal_capacity` a load has no `p_nom` for. The comparison asserts them directly; the
     // census is here so that a NaN appearing in some OTHER metric is a failure rather than a
@@ -1175,13 +1175,15 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
       Map(
         // `nominal-set` added six (its one load, once per grouping) and one line NaN, the line
         // at its receiving bus, where it supplies nothing and its market value is 0 / 0.
-        "capacity_factor/Load/nan" -> 1308,
-        "market_value/Line/nan"    -> 560,
+        // `angle-limit` added eight (two loads) and one line and one transformer NaN, each
+        // branch at its receiving bus.
+        "capacity_factor/Load/nan" -> 1316,
+        "market_value/Line/nan"    -> 561,
         "market_value/Line/inf"    -> 1,
         "market_value/Link/nan"    -> 72,
         "market_value/Generator/nan" -> 329,
         "market_value/Generator/inf" -> 5,
-        "market_value/Transformer/nan" -> 146,
+        "market_value/Transformer/nan" -> 147,
         "market_value/StorageUnit/nan" -> 5,
         "market_value/Load/nan"    -> 16,
       ))

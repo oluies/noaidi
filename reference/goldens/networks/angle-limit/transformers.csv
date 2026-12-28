@@ -1,0 +1,2 @@
+name,bus0,bus1,x,r,s_nom,phase_shift,v_ang_max,sub_network
+AC,A,C,0.1,0.01,400.0,1.0,3.0,0

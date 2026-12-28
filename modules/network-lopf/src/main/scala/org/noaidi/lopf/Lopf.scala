@@ -738,6 +738,12 @@ object Lopf:
       }
     }
 
+    // Voltage-angle limits, `v_ang_max`, as two rows on each AC line's and transformer's flow
+    // (#183). Beside the Kirchhoff rows because they read the same reactance and phase shift;
+    // see `AngleLimit`.
+    AngleLimit.constrain(network, snapshots, (component, id, t) => columns((component, id, t)),
+                         builder)
+
     // A store's energy balance. Simpler than a storage unit's -- no efficiency
     // either way, no inflow, no spill -- but the sign is the thing to get right:
     //

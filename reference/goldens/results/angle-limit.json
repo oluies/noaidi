@@ -1,0 +1,1329 @@
+{
+ "bodf": {
+  "0": {
+   "bodf": [
+    [
+     -1.0,
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     -1.0
+    ]
+   ],
+   "branches": [
+    [
+     "Line",
+     "AB"
+    ],
+    [
+     "Transformer",
+     "AC"
+    ]
+   ]
+  }
+ },
+ "determinacy": {
+  "nominal_opt": {
+   "Generator": {
+    "determined": true
+   },
+   "Line": {
+    "determined": true
+   },
+   "Transformer": {
+    "determined": true
+   }
+  },
+  "probe": {
+   "presolve": "off",
+   "run_crossover": "off",
+   "solver": "ipm"
+  },
+  "series": {
+   "bus_marginal_price": {
+    "determined": true
+   },
+   "generator_p": {
+    "determined": true
+   },
+   "line_p0": {
+    "determined": true
+   },
+   "transformer_p0": {
+    "determined": true
+   }
+  },
+  "statistics": {
+   "capacity_factor|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "curtailment|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "energy_balance|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "expanded_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "expanded_capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "fom|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "installed_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "installed_capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "market_value|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "opex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "optimal_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "overnight_cost|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "prices|bus": {
+    "error": "ValueError: Grouping prices by 'bus' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+   },
+   "prices|country": {
+    "error": "ValueError: Grouping prices by 'country' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+   },
+   "revenue|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "supply|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "system_cost|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "transmission|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "withdrawal|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   }
+  }
+ },
+ "lpf": {
+  "bus_v_ang": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.0,
+     -0.12396694214876033,
+     -0.07995329251994329
+    ],
+    [
+     0.0,
+     -0.1652892561983471,
+     -0.09245329251994329
+    ],
+    [
+     0.0,
+     -0.09917355371900827,
+     -0.0674532925199433
+    ]
+   ]
+  },
+  "generator_p": {
+   "columns": [
+    "cheap",
+    "dearB",
+    "dearC"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     400.0,
+     0.0,
+     0.0
+    ],
+    [
+     500.0,
+     0.0,
+     0.0
+    ],
+    [
+     320.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "line_p0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     150.0
+    ],
+    [
+     200.0
+    ],
+    [
+     120.0
+    ]
+   ]
+  },
+  "link_p0": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "link_p0_note": "NaN by construction: lpf does not determine link flow without p_set",
+  "transformer_p0": {
+   "columns": [
+    "AC"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     249.99999999999997
+    ],
+    [
+     300.0
+    ],
+    [
+     199.99999999999997
+    ]
+   ]
+  }
+ },
+ "optimize": {
+  "bus_marginal_price": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     20.0,
+     60.0,
+     90.0
+    ],
+    [
+     20.0,
+     80.0,
+     75.0
+    ],
+    [
+     20.0,
+     70.0,
+     85.0
+    ]
+   ]
+  },
+  "condition": "optimal",
+  "generator_p": {
+   "columns": [
+    "cheap",
+    "dearB",
+    "dearC"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     181.86330805780915,
+     107.76303210173722,
+     110.37365984045363
+    ],
+    [
+     181.86330805780915,
+     157.76303210173722,
+     160.37365984045363
+    ],
+    [
+     181.86330805780915,
+     77.76303210173722,
+     60.37365984045363
+    ]
+   ]
+  },
+  "generator_status": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "global_constraint_mu": {},
+  "line_p0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     42.236967898262776
+    ],
+    [
+     42.236967898262776
+    ],
+    [
+     42.236967898262776
+    ]
+   ]
+  },
+  "link_p0": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "multi_investment_periods": false,
+  "nominal_opt": {
+   "Generator": {
+    "cheap": 1000.0,
+    "dearB": 400.0,
+    "dearC": 400.0
+   },
+   "Line": {
+    "AB": 500.0
+   },
+   "Transformer": {
+    "AC": 400.0
+   }
+  },
+  "objective": 62535.45018494677,
+  "objective_constant": 0.0,
+  "status": "ok",
+  "storage_p": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_p_dispatch": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_p_store": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_spill": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_state_of_charge": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "store_e": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "store_p": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "total_system_cost": 62535.45018494677,
+  "transformer_p0": {
+   "columns": [
+    "AC"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     139.62634015954637
+    ],
+    [
+     139.62634015954637
+    ],
+    [
+     139.62634015954637
+    ]
+   ]
+  }
+ },
+ "pf": {
+  "bus_p": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     401.77811686225505,
+     -150.0,
+     -250.0
+    ],
+    [
+     502.6391355314342,
+     -200.0,
+     -300.0
+    ],
+    [
+     321.1331627867587,
+     -120.0,
+     -200.0
+    ]
+   ]
+  },
+  "bus_q": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     34.825767159910356,
+     0.0,
+     0.0
+    ],
+    [
+     57.11167248874699,
+     0.0,
+     0.0
+    ],
+    [
+     22.171790599120868,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "bus_v_ang": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.0,
+     -0.12543505011123496,
+     -0.08051755128425618
+    ],
+    [
+     0.0,
+     -0.1687571746540794,
+     -0.0933185036346536
+    ],
+    [
+     0.0,
+     -0.09993717898239067,
+     -0.06779146428006742
+    ]
+   ]
+  },
+  "bus_v_mag_pu": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     1.0,
+     0.9908922698056969,
+     0.9917098621088696
+    ],
+    [
+     1.0,
+     0.9841146967026791,
+     0.989544369065023
+    ],
+    [
+     1.0,
+     0.9940127265112011,
+     0.9937016102194866
+    ]
+   ]
+  },
+  "converged": {
+   "columns": [
+    "0"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     1.0
+    ],
+    [
+     1.0
+    ],
+    [
+     1.0
+    ]
+   ]
+  },
+  "generator_p": {
+   "columns": [
+    "cheap",
+    "dearB",
+    "dearC"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ]
+   ]
+  },
+  "generator_q": {
+   "columns": [
+    "cheap",
+    "dearB",
+    "dearC"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     34.825767159910356,
+     0.0,
+     0.0
+    ],
+    [
+     57.11167248874699,
+     0.0,
+     0.0
+    ],
+    [
+     22.171790599120868,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "line_p0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     150.18938442819282
+    ],
+    [
+     200.3413368574914
+    ],
+    [
+     120.12044602993073
+    ]
+   ]
+  },
+  "line_p1": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     -149.99999999999997
+    ],
+    [
+     -199.99999999999815
+    ],
+    [
+     -119.99999979446035
+    ]
+   ]
+  },
+  "line_q0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     18.93844281928841
+    ],
+    [
+     34.13368574931883
+    ],
+    [
+     12.044622762326753
+    ]
+   ]
+  },
+  "line_q1": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     -2.7280694124997926e-14
+    ],
+    [
+     3.564731634803901e-12
+    ],
+    [
+     7.847114795648383e-07
+    ]
+   ]
+  }
+ },
+ "statistics": {
+  "capacity_factor|bus": {
+   "Generator|A": 0.18186331,
+   "Generator|B": 0.28607425,
+   "Generator|C": 0.27593415,
+   "Line|A": 0.08447394,
+   "Load|B": {
+    "$nan": true
+   },
+   "Load|C": {
+    "$nan": true
+   },
+   "Transformer|A": 0.34906585
+  },
+  "capacity_factor|bus_carrier": {
+   "Generator|AC": 0.22592592777777779,
+   "Line|AC": 0.08447394,
+   "Load|AC": {
+    "$nan": true
+   },
+   "Transformer|AC": 0.34906585
+  },
+  "capacity_factor|carrier": {
+   "Generator|gas": 0.22592592777777779,
+   "Line|AC": 0.08447394,
+   "Load|-": {
+    "$nan": true
+   },
+   "Transformer|-": 0.34906585
+  },
+  "capacity_factor|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "capacity_factor|location": {
+   "Generator|": 0.22592592777777779,
+   "Line|": 0.08447394,
+   "Load|": {
+    "$nan": true
+   },
+   "Transformer|": 0.34906585
+  },
+  "capacity_factor|name": {
+   "Generator|cheap": 0.18186331,
+   "Generator|dearB": 0.28607425,
+   "Generator|dearC": 0.27593415,
+   "Line|AB": 0.08447394,
+   "Load|dB": {
+    "$nan": true
+   },
+   "Load|dC": {
+    "$nan": true
+   },
+   "Transformer|AC": 0.34906585
+  },
+  "capacity_factor|unit": {
+   "Generator|": 0.22592592777777779,
+   "Line|": 0.08447394,
+   "Load|": {
+    "$nan": true
+   },
+   "Transformer|": 0.34906585
+  },
+  "capex|bus": {},
+  "capex|bus_carrier": {},
+  "capex|carrier": {},
+  "capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "capex|location": {},
+  "capex|name": {},
+  "capex|unit": {},
+  "curtailment|bus": {
+   "Generator|A": 2454.41008,
+   "Generator|B": 856.7109,
+   "Generator|C": 868.87902
+  },
+  "curtailment|bus_carrier": {
+   "Generator|AC": 4180.0
+  },
+  "curtailment|carrier": {
+   "Generator|gas": 4180.0
+  },
+  "curtailment|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "curtailment|location": {
+   "Generator|": 4180.0
+  },
+  "curtailment|name": {
+   "Generator|cheap": 2454.41008,
+   "Generator|dearB": 856.7109,
+   "Generator|dearC": 868.87902
+  },
+  "curtailment|unit": {
+   "Generator|": 4180.0
+  },
+  "energy_balance|bus": {
+   "Generator|A": 545.58992,
+   "Generator|B": 343.2891,
+   "Generator|C": 331.12098,
+   "Line|A": -126.7109,
+   "Line|B": 126.7109,
+   "Load|B": -470.0,
+   "Load|C": -750.0,
+   "Transformer|A": -418.87902,
+   "Transformer|C": 418.87902
+  },
+  "energy_balance|bus_carrier": {
+   "Generator|AC": 1220.0,
+   "Load|AC": -1220.0
+  },
+  "energy_balance|carrier": {
+   "Generator|gas": 1220.0,
+   "Load|-": -1220.0
+  },
+  "energy_balance|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "energy_balance|location": {
+   "Generator|": 1220.0,
+   "Load|": -1220.0
+  },
+  "energy_balance|name": {
+   "Generator|cheap": 545.58992,
+   "Generator|dearB": 343.2891,
+   "Generator|dearC": 331.12098,
+   "Load|dB": -470.0,
+   "Load|dC": -750.0
+  },
+  "energy_balance|unit": {
+   "Generator|": 1220.0,
+   "Load|": -1220.0
+  },
+  "expanded_capacity|bus": {
+   "Generator|A": 0.0,
+   "Generator|B": 0.0,
+   "Generator|C": 0.0,
+   "Line|A": 0.0,
+   "Transformer|A": 0.0
+  },
+  "expanded_capacity|bus_carrier": {
+   "Generator|AC": 0.0,
+   "Line|AC": 0.0,
+   "Transformer|AC": 0.0
+  },
+  "expanded_capacity|carrier": {
+   "Generator|gas": 0.0,
+   "Line|AC": 0.0,
+   "Transformer|-": 0.0
+  },
+  "expanded_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "expanded_capacity|location": {
+   "Generator|": 0.0,
+   "Line|": 0.0,
+   "Transformer|": 0.0
+  },
+  "expanded_capacity|name": {
+   "Generator|cheap": 0.0,
+   "Generator|dearB": 0.0,
+   "Generator|dearC": 0.0,
+   "Line|AB": 0.0,
+   "Transformer|AC": 0.0
+  },
+  "expanded_capacity|unit": {
+   "Generator|": 0.0,
+   "Line|": 0.0,
+   "Transformer|": 0.0
+  },
+  "expanded_capex|bus": {},
+  "expanded_capex|bus_carrier": {},
+  "expanded_capex|carrier": {},
+  "expanded_capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "expanded_capex|location": {},
+  "expanded_capex|name": {},
+  "expanded_capex|unit": {},
+  "fom|bus": {},
+  "fom|bus_carrier": {},
+  "fom|carrier": {},
+  "fom|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "fom|location": {},
+  "fom|name": {},
+  "fom|unit": {},
+  "installed_capacity|bus": {
+   "Generator|A": 1000.0,
+   "Generator|B": 400.0,
+   "Generator|C": 400.0,
+   "Line|A": 500.0,
+   "Transformer|A": 400.0
+  },
+  "installed_capacity|bus_carrier": {
+   "Generator|AC": 1800.0,
+   "Line|AC": 500.0,
+   "Transformer|AC": 400.0
+  },
+  "installed_capacity|carrier": {
+   "Generator|gas": 1800.0,
+   "Line|AC": 500.0,
+   "Transformer|-": 400.0
+  },
+  "installed_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "installed_capacity|location": {
+   "Generator|": 1800.0,
+   "Line|": 500.0,
+   "Transformer|": 400.0
+  },
+  "installed_capacity|name": {
+   "Generator|cheap": 1000.0,
+   "Generator|dearB": 400.0,
+   "Generator|dearC": 400.0,
+   "Line|AB": 500.0,
+   "Transformer|AC": 400.0
+  },
+  "installed_capacity|unit": {
+   "Generator|": 1800.0,
+   "Line|": 500.0,
+   "Transformer|": 400.0
+  },
+  "installed_capex|bus": {},
+  "installed_capex|bus_carrier": {},
+  "installed_capex|carrier": {},
+  "installed_capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "installed_capex|location": {},
+  "installed_capex|name": {},
+  "installed_capex|unit": {},
+  "market_value|bus": {
+   "Generator|A": 19.99999978005459,
+   "Generator|B": 71.45649757012384,
+   "Generator|C": 81.8233111052039,
+   "Line|A": -19.99999905296237,
+   "Line|B": {
+    "$nan": true
+   },
+   "Load|B": -71.06382825396109,
+   "Load|C": -82.66666667999999,
+   "Transformer|A": -20.0,
+   "Transformer|C": {
+    "$nan": true
+   }
+  },
+  "market_value|bus_carrier": {
+   "Generator|AC": 51.2585653011593,
+   "Line|AC": 49.99999739564652,
+   "Load|AC": -78.19672067051869,
+   "Transformer|AC": 63.33333338107981
+  },
+  "market_value|carrier": {
+   "Generator|gas": 51.2585653011593,
+   "Line|AC": 49.99999739564652,
+   "Load|-": -78.19672067051869,
+   "Transformer|-": 63.33333338107981
+  },
+  "market_value|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "market_value|location": {
+   "Generator|": 51.2585653011593,
+   "Line|": 49.99999739564652,
+   "Load|": -78.19672067051869,
+   "Transformer|": 63.33333338107981
+  },
+  "market_value|name": {
+   "Generator|cheap": 19.99999978005459,
+   "Generator|dearB": 71.45649757012384,
+   "Generator|dearC": 81.8233111052039,
+   "Line|AB": 49.99999739564652,
+   "Load|dB": -71.06382825396109,
+   "Load|dC": -82.66666667999999,
+   "Transformer|AC": 63.33333338107981
+  },
+  "market_value|unit": {
+   "Generator|": 51.2585653011593,
+   "Line|": 49.99999739564652,
+   "Load|": -78.19672067051869,
+   "Transformer|": 63.33333338107981
+  },
+  "opex|bus": {
+   "Generator|A": 10911.79848,
+   "Generator|B": 24530.23674,
+   "Generator|C": 27093.41496
+  },
+  "opex|bus_carrier": {
+   "Generator|AC": 62535.45018
+  },
+  "opex|carrier": {
+   "Generator|gas": 62535.45018
+  },
+  "opex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "opex|location": {
+   "Generator|": 62535.45018
+  },
+  "opex|name": {
+   "Generator|cheap": 10911.79848,
+   "Generator|dearB": 24530.23674,
+   "Generator|dearC": 27093.41496
+  },
+  "opex|unit": {
+   "Generator|": 62535.45018
+  },
+  "optimal_capacity|bus": {
+   "Generator|A": 1000.0,
+   "Generator|B": 400.0,
+   "Generator|C": 400.0,
+   "Line|A": 500.0,
+   "Transformer|A": 400.0
+  },
+  "optimal_capacity|bus_carrier": {
+   "Generator|AC": 1800.0,
+   "Line|AC": 500.0,
+   "Transformer|AC": 400.0
+  },
+  "optimal_capacity|carrier": {
+   "Generator|gas": 1800.0,
+   "Line|AC": 500.0,
+   "Transformer|-": 400.0
+  },
+  "optimal_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "optimal_capacity|location": {
+   "Generator|": 1800.0,
+   "Line|": 500.0,
+   "Transformer|": 400.0
+  },
+  "optimal_capacity|name": {
+   "Generator|cheap": 1000.0,
+   "Generator|dearB": 400.0,
+   "Generator|dearC": 400.0,
+   "Line|AB": 500.0,
+   "Transformer|AC": 400.0
+  },
+  "optimal_capacity|unit": {
+   "Generator|": 1800.0,
+   "Line|": 500.0,
+   "Transformer|": 400.0
+  },
+  "overnight_cost|bus": {},
+  "overnight_cost|bus_carrier": {},
+  "overnight_cost|carrier": {},
+  "overnight_cost|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "overnight_cost|location": {},
+  "overnight_cost|name": {},
+  "overnight_cost|unit": {},
+  "prices|bus": {
+   "error": "ValueError: Grouping prices by 'bus' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+  },
+  "prices|bus_carrier": {
+   "AC": 60.21319
+  },
+  "prices|carrier": {
+   "AC": 60.21319
+  },
+  "prices|country": {
+   "error": "ValueError: Grouping prices by 'country' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+  },
+  "prices|location": {
+   "": 60.21319
+  },
+  "prices|name": {
+   "A": 20.0,
+   "B": 71.06383,
+   "C": 82.66667
+  },
+  "prices|unit": {
+   "": 60.21319
+  },
+  "revenue|bus": {
+   "Generator|A": 10911.79848,
+   "Generator|B": 24530.23674,
+   "Generator|C": 27093.41496,
+   "Line|A": -2534.21807,
+   "Line|B": 8869.76326,
+   "Load|B": -33400.0,
+   "Load|C": -62000.0,
+   "Transformer|A": -8377.58041,
+   "Transformer|C": 34906.58504
+  },
+  "revenue|bus_carrier": {
+   "Generator|AC": 62535.45018,
+   "Line|AC": 6335.54518,
+   "Load|AC": -95400.0,
+   "Transformer|AC": 26529.00463
+  },
+  "revenue|carrier": {
+   "Generator|gas": 62535.45018,
+   "Line|AC": 6335.54518,
+   "Load|-": -95400.0,
+   "Transformer|-": 26529.00463
+  },
+  "revenue|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "revenue|location": {
+   "Generator|": 62535.45018,
+   "Line|": 6335.54518,
+   "Load|": -95400.0,
+   "Transformer|": 26529.00463
+  },
+  "revenue|name": {
+   "Generator|cheap": 10911.79848,
+   "Generator|dearB": 24530.23674,
+   "Generator|dearC": 27093.41496,
+   "Line|AB": 6335.54518,
+   "Load|dB": -33400.0,
+   "Load|dC": -62000.0,
+   "Transformer|AC": 26529.00463
+  },
+  "revenue|unit": {
+   "Generator|": 62535.45018,
+   "Line|": 6335.54518,
+   "Load|": -95400.0,
+   "Transformer|": 26529.00463
+  },
+  "supply|bus": {
+   "Generator|A": 545.58992,
+   "Generator|B": 343.2891,
+   "Generator|C": 331.12098,
+   "Line|B": 126.7109,
+   "Transformer|C": 418.87902
+  },
+  "supply|bus_carrier": {
+   "Generator|AC": 1220.0,
+   "Line|AC": 126.7109,
+   "Transformer|AC": 418.87902
+  },
+  "supply|carrier": {
+   "Generator|gas": 1220.0,
+   "Line|AC": 126.7109,
+   "Transformer|-": 418.87902
+  },
+  "supply|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "supply|location": {
+   "Generator|": 1220.0,
+   "Line|": 126.7109,
+   "Transformer|": 418.87902
+  },
+  "supply|name": {
+   "Generator|cheap": 545.58992,
+   "Generator|dearB": 343.2891,
+   "Generator|dearC": 331.12098,
+   "Line|AB": 126.7109,
+   "Transformer|AC": 418.87902
+  },
+  "supply|unit": {
+   "Generator|": 1220.0,
+   "Line|": 126.7109,
+   "Transformer|": 418.87902
+  },
+  "system_cost|bus": {
+   "Generator|A": 10911.79848,
+   "Generator|B": 24530.23674,
+   "Generator|C": 27093.41496
+  },
+  "system_cost|bus_carrier": {
+   "Generator|AC": 62535.45018
+  },
+  "system_cost|carrier": {
+   "Generator|gas": 62535.45018
+  },
+  "system_cost|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "system_cost|location": {
+   "Generator|": 62535.45018
+  },
+  "system_cost|name": {
+   "Generator|cheap": 10911.79848,
+   "Generator|dearB": 24530.23674,
+   "Generator|dearC": 27093.41496
+  },
+  "system_cost|unit": {
+   "Generator|": 62535.45018
+  },
+  "transmission|bus": {
+   "Line|A": 126.7109,
+   "Transformer|A": 418.87902
+  },
+  "transmission|bus_carrier": {
+   "Line|AC": 126.7109,
+   "Transformer|AC": 418.87902
+  },
+  "transmission|carrier": {
+   "Line|AC": 126.7109,
+   "Transformer|-": 418.87902
+  },
+  "transmission|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "transmission|location": {
+   "Line|": 126.7109,
+   "Transformer|": 418.87902
+  },
+  "transmission|name": {
+   "Line|AB": 126.7109,
+   "Transformer|AC": 418.87902
+  },
+  "transmission|unit": {
+   "Line|": 126.7109,
+   "Transformer|": 418.87902
+  },
+  "withdrawal|bus": {
+   "Line|A": 126.7109,
+   "Load|B": 470.0,
+   "Load|C": 750.0,
+   "Transformer|A": 418.87902
+  },
+  "withdrawal|bus_carrier": {
+   "Line|AC": 126.7109,
+   "Load|AC": 1220.0,
+   "Transformer|AC": 418.87902
+  },
+  "withdrawal|carrier": {
+   "Line|AC": 126.7109,
+   "Load|-": 1220.0,
+   "Transformer|-": 418.87902
+  },
+  "withdrawal|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "withdrawal|location": {
+   "Line|": 126.7109,
+   "Load|": 1220.0,
+   "Transformer|": 418.87902
+  },
+  "withdrawal|name": {
+   "Line|AB": 126.7109,
+   "Load|dB": 470.0,
+   "Load|dC": 750.0,
+   "Transformer|AC": 418.87902
+  },
+  "withdrawal|unit": {
+   "Line|": 126.7109,
+   "Load|": 1220.0,
+   "Transformer|": 418.87902
+  }
+ }
+}

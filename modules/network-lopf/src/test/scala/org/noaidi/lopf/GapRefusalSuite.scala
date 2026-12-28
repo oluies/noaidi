@@ -426,13 +426,8 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     mutate("ac-dc-dispatch", "generators.csv", setColumn(_, "p_nom_set", "100.0"))
   }
 
-  // A voltage-angle limit, which bounds a branch's flow.
-  refuses("an AC line with a finite v_ang_max", "v_ang_max") {
-    mutate("ac-dc-dispatch", "lines.csv", setColumn(_, "v_ang_max", "5.0"))
-  }
-  refuses("a transformer with a finite v_ang_max", "v_ang_max") {
-    mutate("transformer-taps", "transformers.csv", setColumn(_, "v_ang_max", "5.0"))
-  }
+  // A voltage-angle limit was refused here and is built now (#183): `AngleLimit`, against the
+  // `angle-limit` golden. Two cases deleted in the change that built it.
 
   // The deprecated per-bus carrier limits, read from any `nom_min_*`/`nom_max_*` column.
   refuses("a per-bus carrier capacity limit", "nom_max_wind") {

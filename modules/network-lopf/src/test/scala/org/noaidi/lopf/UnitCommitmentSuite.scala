@@ -408,9 +408,57 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
     val failure = intercept[UnitCommitment.UnsupportedNetwork](UnitCommitment.solve(network, params))
     assert(failure.getMessage.contains(word), failure.getMessage)
 
-  test("an energy budget on a generator is refused") {
-    refusesWith("e_sum_max")(midWith("e_sum_max", "800.0", "inf"))
-    refusesWith("e_sum_min")(midWith("e_sum_min", "100.0", "-inf"))
+  // Energy budgets were refused here and are built now, from `EnergySum` as in `Lopf` (#179).
+  // Each objective is PyPSA 1.4.0's with HiGHS on the same edit of the commitment golden; the
+  // unconstrained schedule costs 17,000. How a budget is spread over the snapshots is a face --
+  // `base` and `mid` trade energy at one price wherever both run -- so what is asserted besides
+  // the cost is the budget's total, which is the row itself.
+  private def budgeted(budgets: (String, String, Double)*): Network =
+    mutate("unit-commitment", "generators.csv", text =>
+      Seq("e_sum_max" -> "inf", "e_sum_min" -> "-inf").foldLeft(text) { case (t, (attribute, default)) =>
+        setColumn(t, attribute, (id, current) =>
+          budgets.collectFirst { case (`id`, `attribute`, v) => v.toString }
+            .getOrElse(if current.nonEmpty then current else default))
+      })
+
+  private def energy(result: UcResult, id: String): Double =
+    (0 until 8).map(result.output(id, _)).sum
+
+  test("an energy cap on a committable unit binds where PyPSA's does") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(budgeted(("base", "e_sum_max", 800.0)), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    // `base` made 980 MWh unconstrained, and the 180 it may not make goes to `mid`.
+    assertEqualsDouble(result.objective, 20300.0, 1e-3, s"${result.solution}")
+    assertEqualsDouble(energy(result, "base"), 800.0, 1e-4, "e_sum_max is not tight")
+  }
+
+  test("an energy floor on a fixed unit binds where PyPSA's does") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(budgeted(("peak", "e_sum_min", 100.0)), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    // `peak`, at 80, ran not at all unconstrained.
+    assertEqualsDouble(result.objective, 21400.0, 1e-3, s"${result.solution}")
+    assertEqualsDouble(energy(result, "peak"), 100.0, 1e-4, "e_sum_min is not tight")
+  }
+
+  test("a cap and a floor together match PyPSA's") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(
+      budgeted(("base", "e_sum_max", 800.0), ("peak", "e_sum_min", 100.0)), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 25300.0, 1e-3, s"${result.solution}")
+  }
+
+  test("the energy-budget golden solves to PyPSA's answer here as in Lopf") {
+    assume(available, "goldens missing")
+    // Nothing on it is committable, so the commitment model is its LP, and agrees with the
+    // golden. It passed `reject` before #179 and came back Optimal at 7,320.
+    val expected = results("energy-budget")("objective").num
+    assertEqualsDouble(expected, 30600.0, 1e-3, "the golden is not the fixture this test was written for")
+    val result = UnitCommitment.solve(network("energy-budget"), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, expected, 1e-6 * expected, s"${result.solution}")
   }
 
   test("a generator set point is refused, static or as a series") {

@@ -458,6 +458,27 @@ object Expansion:
               )
             if !(minimum >= 0.0) then
               refuse(s"$component '$id' has ${attribute}_min = $minimum, which is not a capacity")
+            // A fixed capacity has to lie in the range: PyPSA pins the variable to `_set` and
+            // keeps the `_min`/`_max` bounds, so one outside them is infeasible upstream.
+            val set = table.float(s"${attribute}_set", id)
+            if set.isFinite && (set < minimum || set > maximum) then
+              refuse(
+                s"$component '$id' has ${attribute}_set = $set outside ${attribute}_min = " +
+                  s"$minimum and ${attribute}_max = $maximum, which PyPSA reports infeasible"
+              )
+          }
+        // On a fixed asset PyPSA has no answer at all: `define_fixed_nominal_constraints`
+        // selects the asset's capacity variable, which only an extendable asset has, and raises
+        // `KeyError`. Refused here so the two agree that the network has no answer.
+        val set = s"${attribute}_set"
+        if table.static.contains(set) then
+          table.ids.filterNot(ext.contains).foreach { id =>
+            val value = table.float(set, id)
+            if value.isFinite then
+              refuse(
+                s"$component '$id' sets $set = $value but is not extendable; PyPSA fixes only an " +
+                  s"extendable asset's capacity, and raises on this one"
+              )
           }
       }
     }

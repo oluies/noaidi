@@ -10,6 +10,11 @@ import org.noaidi.network.*
   * change that ends the silent mis-solve. Building any of them is a feature with its own
   * golden, and deletes its case here, the way `GapRefusalSuite` asks a closed gap to.
   *
+  * `{p,s,e}_nom_set` was the first to go (#182): `Lopf.build` fixes an extendable asset's
+  * capacity to it, against the `nominal-set` golden, and the two cases PyPSA has no answer
+  * for -- a `_set` outside `[_min, _max]`, or on a fixed asset -- are refused in
+  * `Expansion.reject`.
+  *
   * Each check fires only where PyPSA's own reading would change the answer, so a value that
   * PyPSA ignores, or a default, still solves: refusing more than that is the over-refusal
   * `max_relative_growth` taught.
@@ -21,7 +26,6 @@ object Ignored:
 
   def reject(network: Network, refuse: String => Nothing): Unit =
     rejectSign(network, refuse)
-    rejectNominalSet(network, refuse)
     rejectAngleLimit(network, refuse)
     rejectBusCarrierLimits(network, refuse)
 
@@ -41,27 +45,6 @@ object Ignored:
                 s"balance by it, and this model writes the default, $default, in its place"
             )
         }
-    }
-
-  /** `define_fixed_nominal_constraints` pins an extendable asset's capacity to a finite
-    * `{p,s,e}_nom_set`. Only the extendable ones: the constraint selects the capacity
-    * variable, which a fixed asset does not have.
-    */
-  def rejectNominalSet(network: Network, refuse: String => Nothing): Unit =
-    Expansion.nominalAttribute.foreach { (component, attribute) =>
-      network.table(component).foreach { table =>
-        val set = s"${attribute}_set"
-        if table.static.contains(set) then
-          Expansion.extendables(table).foreach { id =>
-            val value = table.float(set, id)
-            if value.isFinite then
-              refuse(
-                s"$component '$id' is extendable with $set = $value; PyPSA fixes its capacity " +
-                  s"there, and this model would choose $attribute freely between " +
-                  s"${attribute}_min and ${attribute}_max"
-              )
-          }
-      }
     }
 
   /** `define_voltage_angle_constraints` caps the angle difference across an AC line or a

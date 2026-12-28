@@ -1148,6 +1148,56 @@ def tech_capacity_limit():
     return n
 
 
+def nominal_set():
+    """A fixed capacity on three extendable assets, through `{p,s,e}_nom_set`.
+
+    `define_fixed_nominal_constraints` pins an extendable asset's capacity variable to a
+    finite `_set`, as an equality row beside the `_min`/`_max` bounds. It applies to every
+    nominal attribute, so the fixture carries three of them -- a generator's `p_nom_set`, a
+    line's `s_nom_set` and a store's `e_nom_set` -- and one implementation has to get all
+    three right.
+
+    Each is set away from what the optimiser would choose, so each binds. Without the sets
+    PyPSA builds wind 288.9, no line at all and a 132.2 MWh store, for 6,042.22; with them it
+    builds exactly 100, 60 and 30, for 26,160. A model that ignored the sets would return the
+    first answer, and one that read only some of them would land between the two.
+
+    Prices are pinned, so the golden has one answer rather than a face: with the sets, `gas`
+    at A and `peaker` at B are each strictly inside their bounds at every snapshot, so A's
+    price is 60 throughout and B's follows `peaker`'s cost, 70, 90 and 75. The first version of
+    this fixture had no unit at B but zero-cost wind and the store, and its prices there were
+    determined by nothing -- `StatsSuite` measured them as a face. The varying cost is also
+    what makes the store's dispatch unique: it charges at the cheap snapshot and discharges at
+    the dear one.
+
+    Two neighbours of this case have no answer upstream, and the fixture stays clear of both:
+    a `_set` outside `[_min, _max]` is infeasible, and a `_set` on a fixed asset raises
+    `KeyError`, because the constraint selects a capacity variable that asset does not have.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(3))
+
+    n.add("Bus", "A", v_nom=110.0)
+    n.add("Bus", "B", v_nom=110.0)
+    for carrier in ("AC", "wind", "gas", "battery"):
+        n.add("Carrier", carrier)
+    n.buses["carrier"] = "AC"
+
+    # Free, the optimiser builds no line: cheap wind at B and a store cover B's load. The set
+    # forces 60 MW of it.
+    n.add("Line", "AB", bus0="A", bus1="B", x=0.1, r=0.01, s_nom=0.0, s_nom_extendable=True,
+          capital_cost=5.0, carrier="AC", s_nom_set=60.0)
+    n.add("Generator", "gas", bus="A", carrier="gas", p_nom=300.0, marginal_cost=60.0)
+    n.add("Generator", "peaker", bus="B", carrier="gas", p_nom=200.0,
+          marginal_cost=[70.0, 90.0, 75.0])
+    n.add("Generator", "wind", bus="B", carrier="wind", p_nom=0.0, p_nom_extendable=True,
+          capital_cost=20.0, marginal_cost=0.0, p_max_pu=[1.0, 0.2, 0.6], p_nom_set=100.0)
+    n.add("Store", "bat", bus="B", carrier="battery", e_nom=0.0, e_nom_extendable=True,
+          e_cyclic=True, capital_cost=2.0, e_nom_set=30.0)
+    n.add("Load", "dB", bus="B", p_set=[170.0, 190.0, 160.0])
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2602,6 +2652,7 @@ NETWORKS = {
     "investment-periods-expansion": investment_periods_expansion,
     "operational-limit": operational_limit,
     "tech-capacity-limit": tech_capacity_limit,
+    "nominal-set": nominal_set,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,

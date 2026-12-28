@@ -1,0 +1,1340 @@
+{
+ "bodf": {
+  "0": {
+   "bodf": [
+    [
+     -1.0
+    ]
+   ],
+   "branches": [
+    [
+     "Line",
+     "AB"
+    ]
+   ]
+  }
+ },
+ "determinacy": {
+  "nominal_opt": {
+   "Generator": {
+    "determined": true
+   },
+   "Line": {
+    "determined": true
+   },
+   "Store": {
+    "determined": true
+   }
+  },
+  "probe": {
+   "presolve": "off",
+   "run_crossover": "off",
+   "solver": "ipm"
+  },
+  "series": {
+   "bus_marginal_price": {
+    "determined": true
+   },
+   "generator_p": {
+    "determined": true
+   },
+   "line_p0": {
+    "determined": true
+   },
+   "store_e": {
+    "determined": true
+   },
+   "store_p": {
+    "determined": true
+   }
+  },
+  "statistics": {
+   "capacity_factor|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "curtailment|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "energy_balance|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "expanded_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "expanded_capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "fom|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "installed_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "installed_capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "market_value|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "opex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "optimal_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "overnight_cost|bus": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "overnight_cost|bus_carrier": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "overnight_cost|carrier": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "overnight_cost|country": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "overnight_cost|location": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "overnight_cost|name": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "overnight_cost|unit": {
+    "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+   },
+   "prices|bus": {
+    "error": "ValueError: Grouping prices by 'bus' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+   },
+   "prices|country": {
+    "error": "ValueError: Grouping prices by 'country' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+   },
+   "revenue|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "supply|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "system_cost|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "transmission|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "withdrawal|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   }
+  }
+ },
+ "lpf": {
+  "bus_v_ang": {
+   "columns": [
+    "A",
+    "B"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.0,
+     -0.0014049586776859503
+    ],
+    [
+     0.0,
+     -0.0015702479338842975
+    ],
+    [
+     0.0,
+     -0.001322314049586777
+    ]
+   ]
+  },
+  "generator_p": {
+   "columns": [
+    "gas",
+    "peaker",
+    "wind"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     170.0,
+     0.0,
+     0.0
+    ],
+    [
+     190.0,
+     0.0,
+     0.0
+    ],
+    [
+     160.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "line_p0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     170.0
+    ],
+    [
+     190.0
+    ],
+    [
+     160.0
+    ]
+   ]
+  },
+  "link_p0": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "link_p0_note": "NaN by construction: lpf does not determine link flow without p_set",
+  "transformer_p0": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  }
+ },
+ "optimize": {
+  "bus_marginal_price": {
+   "columns": [
+    "A",
+    "B"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     60.0,
+     70.0
+    ],
+    [
+     60.0,
+     90.0
+    ],
+    [
+     60.0,
+     75.0
+    ]
+   ]
+  },
+  "condition": "optimal",
+  "generator_p": {
+   "columns": [
+    "gas",
+    "peaker",
+    "wind"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     60.0,
+     40.0,
+     100.0
+    ],
+    [
+     60.0,
+     80.0,
+     20.0
+    ],
+    [
+     60.0,
+     40.0,
+     60.0
+    ]
+   ]
+  },
+  "generator_status": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "global_constraint_mu": {},
+  "line_p0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     60.0
+    ],
+    [
+     60.0
+    ],
+    [
+     60.0
+    ]
+   ]
+  },
+  "link_p0": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "multi_investment_periods": false,
+  "nominal_opt": {
+   "Generator": {
+    "gas": 300.0,
+    "peaker": 200.0,
+    "wind": 100.0
+   },
+   "Line": {
+    "AB": 60.0
+   },
+   "Store": {
+    "bat": 30.0
+   }
+  },
+  "objective": 26160.0,
+  "objective_constant": 0.0,
+  "status": "ok",
+  "storage_p": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_p_dispatch": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_p_store": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_spill": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_state_of_charge": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  },
+  "store_e": {
+   "columns": [
+    "bat"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     30.0
+    ],
+    [
+     -0.0
+    ],
+    [
+     -0.0
+    ]
+   ]
+  },
+  "store_p": {
+   "columns": [
+    "bat"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     -30.0
+    ],
+    [
+     30.0
+    ],
+    [
+     -0.0
+    ]
+   ]
+  },
+  "total_system_cost": 26160.0,
+  "transformer_p0": {
+   "columns": [],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [],
+    [],
+    []
+   ]
+  }
+ },
+ "pf": {
+  "bus_p": {
+   "columns": [
+    "A",
+    "B"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     170.02389102190682,
+     -170.0
+    ],
+    [
+     190.02984410071622,
+     -190.0
+    ],
+    [
+     160.02116263032622,
+     -160.0
+    ]
+   ]
+  },
+  "bus_q": {
+   "columns": [
+    "A",
+    "B"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.23891046196513344,
+     0.0
+    ],
+    [
+     0.29844138662156183,
+     0.0
+    ],
+    [
+     0.2116264937503729,
+     0.0
+    ]
+   ]
+  },
+  "bus_v_ang": {
+   "columns": [
+    "A",
+    "B"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.0,
+     -0.001405157973873434
+    ],
+    [
+     0.0,
+     -0.0015704971618780582
+    ],
+    [
+     0.0,
+     -0.0013224904894425
+    ]
+   ]
+  },
+  "bus_v_mag_pu": {
+   "columns": [
+    "A",
+    "B"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     1.0,
+     0.9998584970155641
+    ],
+    [
+     1.0,
+     0.9998417171195398
+    ],
+    [
+     1.0,
+     0.9998668764999816
+    ]
+   ]
+  },
+  "converged": {
+   "columns": [
+    "0"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     1.0
+    ],
+    [
+     1.0
+    ],
+    [
+     1.0
+    ]
+   ]
+  },
+  "generator_p": {
+   "columns": [
+    "gas",
+    "peaker",
+    "wind"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ]
+   ]
+  },
+  "generator_q": {
+   "columns": [
+    "gas",
+    "peaker",
+    "wind"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.23891046196513344,
+     0.0,
+     0.0
+    ],
+    [
+     0.29844138662156183,
+     0.0,
+     0.0
+    ],
+    [
+     0.2116264937503729,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "line_p0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     170.02389102190682
+    ],
+    [
+     190.02984410071622
+    ],
+    [
+     160.02116263032622
+    ]
+   ]
+  },
+  "line_p1": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     -169.99999996356266
+    ],
+    [
+     -189.99999994309954
+    ],
+    [
+     -159.99999997142098
+    ]
+   ]
+  },
+  "line_q0": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     0.23891046196513344
+    ],
+    [
+     0.29844138662156183
+    ],
+    [
+     0.2116264937503729
+    ]
+   ]
+  },
+  "line_q1": {
+   "columns": [
+    "AB"
+   ],
+   "index": [
+    0,
+    1,
+    2
+   ],
+   "values": [
+    [
+     1.2147650385819615e-07
+    ],
+    [
+     1.8954541234063605e-07
+    ],
+    [
+     9.530197529162381e-08
+    ]
+   ]
+  }
+ },
+ "statistics": {
+  "capacity_factor|bus": {
+   "Generator|A": 0.2,
+   "Generator|B": 0.3777777666666667,
+   "Line|A": 1.0,
+   "Load|B": {
+    "$nan": true
+   },
+   "Store|B": 0.3333333333333333
+  },
+  "capacity_factor|bus_carrier": {
+   "Generator|AC": 0.2888888833333333,
+   "Line|AC": 1.0,
+   "Load|AC": {
+    "$nan": true
+   },
+   "Store|AC": 0.3333333333333333
+  },
+  "capacity_factor|carrier": {
+   "Generator|gas": 0.22666666000000002,
+   "Generator|wind": 0.6,
+   "Line|AC": 1.0,
+   "Load|-": {
+    "$nan": true
+   },
+   "Store|battery": 0.3333333333333333
+  },
+  "capacity_factor|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "capacity_factor|location": {
+   "Generator|": 0.2888888833333333,
+   "Line|": 1.0,
+   "Load|": {
+    "$nan": true
+   },
+   "Store|": 0.3333333333333333
+  },
+  "capacity_factor|name": {
+   "Generator|gas": 0.2,
+   "Generator|peaker": 0.26666665,
+   "Generator|wind": 0.6,
+   "Line|AB": 1.0,
+   "Load|dB": {
+    "$nan": true
+   },
+   "Store|bat": 0.3333333333333333
+  },
+  "capacity_factor|unit": {
+   "Generator|": 0.2888888833333333,
+   "Line|": 1.0,
+   "Load|": {
+    "$nan": true
+   },
+   "Store|": 0.3333333333333333
+  },
+  "capex|bus": {
+   "Generator|B": 2000.0,
+   "Line|A": 300.0,
+   "Store|B": 60.0
+  },
+  "capex|bus_carrier": {
+   "Generator|AC": 2000.0,
+   "Line|AC": 300.0,
+   "Store|AC": 60.0
+  },
+  "capex|carrier": {
+   "Generator|wind": 2000.0,
+   "Line|AC": 300.0,
+   "Store|battery": 60.0
+  },
+  "capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "capex|location": {
+   "Generator|": 2000.0,
+   "Line|": 300.0,
+   "Store|": 60.0
+  },
+  "capex|name": {
+   "Generator|wind": 2000.0,
+   "Line|AB": 300.0,
+   "Store|bat": 60.0
+  },
+  "capex|unit": {
+   "Generator|": 2000.0,
+   "Line|": 300.0,
+   "Store|": 60.0
+  },
+  "curtailment|bus": {
+   "Generator|A": 720.0,
+   "Generator|B": 440.0
+  },
+  "curtailment|bus_carrier": {
+   "Generator|AC": 1160.0
+  },
+  "curtailment|carrier": {
+   "Generator|gas": 1160.0
+  },
+  "curtailment|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "curtailment|location": {
+   "Generator|": 1160.0
+  },
+  "curtailment|name": {
+   "Generator|gas": 720.0,
+   "Generator|peaker": 440.0
+  },
+  "curtailment|unit": {
+   "Generator|": 1160.0
+  },
+  "energy_balance|bus": {
+   "Generator|A": 180.0,
+   "Generator|B": 340.0,
+   "Line|A": -180.0,
+   "Line|B": 180.0,
+   "Load|B": -520.0
+  },
+  "energy_balance|bus_carrier": {
+   "Generator|AC": 520.0,
+   "Load|AC": -520.0
+  },
+  "energy_balance|carrier": {
+   "Generator|gas": 340.0,
+   "Generator|wind": 180.0,
+   "Load|-": -520.0
+  },
+  "energy_balance|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "energy_balance|location": {
+   "Generator|": 520.0,
+   "Load|": -520.0
+  },
+  "energy_balance|name": {
+   "Generator|gas": 180.0,
+   "Generator|peaker": 160.0,
+   "Generator|wind": 180.0,
+   "Load|dB": -520.0
+  },
+  "energy_balance|unit": {
+   "Generator|": 520.0,
+   "Load|": -520.0
+  },
+  "expanded_capacity|bus": {
+   "Generator|A": 0.0,
+   "Generator|B": 100.0,
+   "Line|A": 60.0,
+   "Store|B": 30.0
+  },
+  "expanded_capacity|bus_carrier": {
+   "Generator|AC": 100.0,
+   "Line|AC": 60.0,
+   "Store|AC": 30.0
+  },
+  "expanded_capacity|carrier": {
+   "Generator|gas": 0.0,
+   "Generator|wind": 100.0,
+   "Line|AC": 60.0,
+   "Store|battery": 30.0
+  },
+  "expanded_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "expanded_capacity|location": {
+   "Generator|": 100.0,
+   "Line|": 60.0,
+   "Store|": 30.0
+  },
+  "expanded_capacity|name": {
+   "Generator|gas": 0.0,
+   "Generator|peaker": 0.0,
+   "Generator|wind": 100.0,
+   "Line|AB": 60.0,
+   "Store|bat": 30.0
+  },
+  "expanded_capacity|unit": {
+   "Generator|": 100.0,
+   "Line|": 60.0,
+   "Store|": 30.0
+  },
+  "expanded_capex|bus": {
+   "Generator|B": 2000.0,
+   "Line|A": 300.0,
+   "Store|B": 60.0
+  },
+  "expanded_capex|bus_carrier": {
+   "Generator|AC": 2000.0,
+   "Line|AC": 300.0,
+   "Store|AC": 60.0
+  },
+  "expanded_capex|carrier": {
+   "Generator|wind": 2000.0,
+   "Line|AC": 300.0,
+   "Store|battery": 60.0
+  },
+  "expanded_capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "expanded_capex|location": {
+   "Generator|": 2000.0,
+   "Line|": 300.0,
+   "Store|": 60.0
+  },
+  "expanded_capex|name": {
+   "Generator|wind": 2000.0,
+   "Line|AB": 300.0,
+   "Store|bat": 60.0
+  },
+  "expanded_capex|unit": {
+   "Generator|": 2000.0,
+   "Line|": 300.0,
+   "Store|": 60.0
+  },
+  "fom|bus": {},
+  "fom|bus_carrier": {},
+  "fom|carrier": {},
+  "fom|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "fom|location": {},
+  "fom|name": {},
+  "fom|unit": {},
+  "installed_capacity|bus": {
+   "Generator|A": 300.0,
+   "Generator|B": 200.0
+  },
+  "installed_capacity|bus_carrier": {
+   "Generator|AC": 500.0
+  },
+  "installed_capacity|carrier": {
+   "Generator|gas": 500.0
+  },
+  "installed_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "installed_capacity|location": {
+   "Generator|": 500.0
+  },
+  "installed_capacity|name": {
+   "Generator|gas": 300.0,
+   "Generator|peaker": 200.0
+  },
+  "installed_capacity|unit": {
+   "Generator|": 500.0
+  },
+  "installed_capex|bus": {},
+  "installed_capex|bus_carrier": {},
+  "installed_capex|carrier": {},
+  "installed_capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "installed_capex|location": {},
+  "installed_capex|name": {},
+  "installed_capex|unit": {},
+  "market_value|bus": {
+   "Generator|A": 60.0,
+   "Generator|B": 77.35294348096893,
+   "Line|A": -60.0,
+   "Line|B": {
+    "$nan": true
+   },
+   "Load|B": -78.84615538165684,
+   "Store|B": 20.0
+  },
+  "market_value|bus_carrier": {
+   "Generator|AC": 71.34615523742607,
+   "Line|AC": 18.333333333333332,
+   "Load|AC": -78.84615538165684,
+   "Store|AC": 20.0
+  },
+  "market_value|carrier": {
+   "Generator|gas": 70.00000202941183,
+   "Generator|wind": 73.88888883333334,
+   "Line|AC": 18.333333333333332,
+   "Load|-": -78.84615538165684,
+   "Store|battery": 20.0
+  },
+  "market_value|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "market_value|location": {
+   "Generator|": 71.34615523742607,
+   "Line|": 18.333333333333332,
+   "Load|": -78.84615538165684,
+   "Store|": 20.0
+  },
+  "market_value|name": {
+   "Generator|gas": 60.0,
+   "Generator|peaker": 81.25000501562532,
+   "Generator|wind": 73.88888883333334,
+   "Line|AB": 18.333333333333332,
+   "Load|dB": -78.84615538165684,
+   "Store|bat": 20.0
+  },
+  "market_value|unit": {
+   "Generator|": 71.34615523742607,
+   "Line|": 18.333333333333332,
+   "Load|": -78.84615538165684,
+   "Store|": 20.0
+  },
+  "opex|bus": {
+   "Generator|A": 10800.0,
+   "Generator|B": 13000.0
+  },
+  "opex|bus_carrier": {
+   "Generator|AC": 23800.0
+  },
+  "opex|carrier": {
+   "Generator|gas": 23800.0
+  },
+  "opex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "opex|location": {
+   "Generator|": 23800.0
+  },
+  "opex|name": {
+   "Generator|gas": 10800.0,
+   "Generator|peaker": 13000.0
+  },
+  "opex|unit": {
+   "Generator|": 23800.0
+  },
+  "optimal_capacity|bus": {
+   "Generator|A": 300.0,
+   "Generator|B": 300.0,
+   "Line|A": 60.0,
+   "Store|B": 30.0
+  },
+  "optimal_capacity|bus_carrier": {
+   "Generator|AC": 600.0,
+   "Line|AC": 60.0,
+   "Store|AC": 30.0
+  },
+  "optimal_capacity|carrier": {
+   "Generator|gas": 500.0,
+   "Generator|wind": 100.0,
+   "Line|AC": 60.0,
+   "Store|battery": 30.0
+  },
+  "optimal_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "optimal_capacity|location": {
+   "Generator|": 600.0,
+   "Line|": 60.0,
+   "Store|": 30.0
+  },
+  "optimal_capacity|name": {
+   "Generator|gas": 300.0,
+   "Generator|peaker": 200.0,
+   "Generator|wind": 100.0,
+   "Line|AB": 60.0,
+   "Store|bat": 30.0
+  },
+  "optimal_capacity|unit": {
+   "Generator|": 600.0,
+   "Line|": 60.0,
+   "Store|": 30.0
+  },
+  "overnight_cost|bus": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "overnight_cost|bus_carrier": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "overnight_cost|carrier": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "overnight_cost|country": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "overnight_cost|location": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "overnight_cost|name": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "overnight_cost|unit": {
+   "error": "ValueError: Cannot back-calculate overnight_cost for ['wind']: both 'discount_rate' and 'lifetime' must be provided when 'overnight_cost' is not set."
+  },
+  "prices|bus": {
+   "error": "ValueError: Grouping prices by 'bus' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+  },
+  "prices|bus_carrier": {
+   "AC": 73.83562
+  },
+  "prices|carrier": {
+   "AC": 73.83562
+  },
+  "prices|country": {
+   "error": "ValueError: Grouping prices by 'country' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+  },
+  "prices|location": {
+   "": 73.83562
+  },
+  "prices|name": {
+   "A": 60.0,
+   "B": 78.36364
+  },
+  "prices|unit": {
+   "": 73.83562
+  },
+  "revenue|bus": {
+   "Generator|A": 10800.0,
+   "Generator|B": 26300.0,
+   "Line|A": -10800.0,
+   "Line|B": 14100.0,
+   "Load|B": -41000.0,
+   "Store|B": 600.0
+  },
+  "revenue|bus_carrier": {
+   "Generator|AC": 37100.0,
+   "Line|AC": 3300.0,
+   "Load|AC": -41000.0,
+   "Store|AC": 600.0
+  },
+  "revenue|carrier": {
+   "Generator|gas": 23800.0,
+   "Generator|wind": 13300.0,
+   "Line|AC": 3300.0,
+   "Load|-": -41000.0,
+   "Store|battery": 600.0
+  },
+  "revenue|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "revenue|location": {
+   "Generator|": 37100.0,
+   "Line|": 3300.0,
+   "Load|": -41000.0,
+   "Store|": 600.0
+  },
+  "revenue|name": {
+   "Generator|gas": 10800.0,
+   "Generator|peaker": 13000.0,
+   "Generator|wind": 13300.0,
+   "Line|AB": 3300.0,
+   "Load|dB": -41000.0,
+   "Store|bat": 600.0
+  },
+  "revenue|unit": {
+   "Generator|": 37100.0,
+   "Line|": 3300.0,
+   "Load|": -41000.0,
+   "Store|": 600.0
+  },
+  "supply|bus": {
+   "Generator|A": 180.0,
+   "Generator|B": 340.0,
+   "Line|B": 180.0,
+   "Store|B": 30.0
+  },
+  "supply|bus_carrier": {
+   "Generator|AC": 520.0,
+   "Line|AC": 180.0,
+   "Store|AC": 30.0
+  },
+  "supply|carrier": {
+   "Generator|gas": 340.0,
+   "Generator|wind": 180.0,
+   "Line|AC": 180.0,
+   "Store|battery": 30.0
+  },
+  "supply|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "supply|location": {
+   "Generator|": 520.0,
+   "Line|": 180.0,
+   "Store|": 30.0
+  },
+  "supply|name": {
+   "Generator|gas": 180.0,
+   "Generator|peaker": 160.0,
+   "Generator|wind": 180.0,
+   "Line|AB": 180.0,
+   "Store|bat": 30.0
+  },
+  "supply|unit": {
+   "Generator|": 520.0,
+   "Line|": 180.0,
+   "Store|": 30.0
+  },
+  "system_cost|bus": {
+   "Generator|A": 10800.0,
+   "Generator|B": 15000.0,
+   "Line|A": 300.0,
+   "Store|B": 60.0
+  },
+  "system_cost|bus_carrier": {
+   "Generator|AC": 25800.0,
+   "Line|AC": 300.0,
+   "Store|AC": 60.0
+  },
+  "system_cost|carrier": {
+   "Generator|gas": 23800.0,
+   "Generator|wind": 2000.0,
+   "Line|AC": 300.0,
+   "Store|battery": 60.0
+  },
+  "system_cost|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "system_cost|location": {
+   "Generator|": 25800.0,
+   "Line|": 300.0,
+   "Store|": 60.0
+  },
+  "system_cost|name": {
+   "Generator|gas": 10800.0,
+   "Generator|peaker": 13000.0,
+   "Generator|wind": 2000.0,
+   "Line|AB": 300.0,
+   "Store|bat": 60.0
+  },
+  "system_cost|unit": {
+   "Generator|": 25800.0,
+   "Line|": 300.0,
+   "Store|": 60.0
+  },
+  "transmission|bus": {
+   "Line|A": 180.0
+  },
+  "transmission|bus_carrier": {
+   "Line|AC": 180.0
+  },
+  "transmission|carrier": {
+   "Line|AC": 180.0
+  },
+  "transmission|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "transmission|location": {
+   "Line|": 180.0
+  },
+  "transmission|name": {
+   "Line|AB": 180.0
+  },
+  "transmission|unit": {
+   "Line|": 180.0
+  },
+  "withdrawal|bus": {
+   "Line|A": 180.0,
+   "Load|B": 520.0,
+   "Store|B": 30.0
+  },
+  "withdrawal|bus_carrier": {
+   "Line|AC": 180.0,
+   "Load|AC": 520.0,
+   "Store|AC": 30.0
+  },
+  "withdrawal|carrier": {
+   "Line|AC": 180.0,
+   "Load|-": 520.0,
+   "Store|battery": 30.0
+  },
+  "withdrawal|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "withdrawal|location": {
+   "Line|": 180.0,
+   "Load|": 520.0,
+   "Store|": 30.0
+  },
+  "withdrawal|name": {
+   "Line|AB": 180.0,
+   "Load|dB": 520.0,
+   "Store|bat": 30.0
+  },
+  "withdrawal|unit": {
+   "Line|": 180.0,
+   "Load|": 520.0,
+   "Store|": 30.0
+  }
+ }
+}

@@ -251,14 +251,16 @@ object UnitCommitment:
     val loadsOnBus      = loads.map(l => l.ids.groupBy(id => l.string("bus", id)))
     snapshots.foreach { t =>
       buses.foreach { bus =>
+        // Signed as in `Lopf` and PyPSA's balance (#178).
         val terms = generatorsOnBus
           .getOrElse(bus, IndexedSeq.empty)
-          .map(id => (columns(("p", id, t)), 1.0))
+          .map(id => (columns(("p", id, t)), generators.float("sign", id)))
         val demand = loads
           .zip(loadsOnBus)
           // NaN skipped, as in `Lopf` and PyPSA: a blank load cell is no load there (#185).
           .map((l, byBus) =>
-            byBus.getOrElse(bus, IndexedSeq.empty).map(l.valueAt("p_set", _, t)).filterNot(_.isNaN).sum)
+            byBus.getOrElse(bus, IndexedSeq.empty)
+              .map(id => -l.float("sign", id) * l.valueAt("p_set", id, t)).filterNot(_.isNaN).sum)
           .getOrElse(0.0)
         if terms.nonEmpty || demand != 0.0 then builder.equalityConstraint(terms, demand)
       }
@@ -477,10 +479,8 @@ object UnitCommitment:
     }
 
     // What PyPSA 1.4.0's commitment solve reads and this one did not, so each was a different
-    // answer reported as `Optimal` (#178, #179, #181).
-    //
-    // `sign`, through the same check `Lopf` uses.
-    Ignored.rejectSign(network, m => throw new UnsupportedNetwork(m))
+    // answer reported as `Optimal` (#179, #181). `sign` was one (#178), and the balance carries
+    // it now.
     generators.foreach { table =>
       table.ids.foreach { id =>
         // An energy budget and a set point: `Lopf` builds both, as `EnergySum` and

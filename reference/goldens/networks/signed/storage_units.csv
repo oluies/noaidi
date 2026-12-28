@@ -1,0 +1,2 @@
+name,bus,p_nom,sign,carrier,marginal_cost,state_of_charge_initial,max_hours,efficiency_store,efficiency_dispatch
+su,B,20.0,-1.0,battery,1.0,20.0,2.0,0.9,0.9

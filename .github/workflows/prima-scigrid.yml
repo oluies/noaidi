@@ -2,7 +2,7 @@ name: Prima on scigrid-de scenarios
 
 # The scenario sweep on `scigrid-de`, the one golden it leaves out of every CI run.
 #
-# `reference/test_prima_scenarios.py` runs 43 networks on every pull request and skips
+# `reference/test_prima_scenarios.py` runs 44 networks on every pull request and skips
 # `scigrid-de` because each of its solves takes minutes: 585 buses and 60,552 columns, solved
 # to 1e-6, seven scenarios, against HiGHS each time. It is also the only realistic-scale
 # network the port has, so a scenario that breaks only at that size would otherwise go

@@ -14,7 +14,8 @@ import org.noaidi.network.*
   * capacity to it, against the `nominal-set` golden, and the two cases PyPSA has no answer
   * for -- a `_set` outside `[_min, _max]`, or on a fixed asset -- are refused in
   * `Expansion.reject`. `v_ang_max` went next (#183): `AngleLimit` builds it, against the
-  * `angle-limit` golden.
+  * `angle-limit` golden. Then `sign` (#178): the bus balances in `Lopf` and `UnitCommitment`
+  * carry it, against the `signed` golden.
   *
   * Each check fires only where PyPSA's own reading would change the answer, so a value that
   * PyPSA ignores, or a default, still solves: refusing more than that is the over-refusal
@@ -22,30 +23,8 @@ import org.noaidi.network.*
   */
 object Ignored:
 
-  /** The one-port components whose `sign` PyPSA multiplies into the bus balance. */
-  private val signed = Seq("Generator", "Load", "StorageUnit", "Store")
-
   def reject(network: Network, refuse: String => Nothing): Unit =
-    rejectSign(network, refuse)
     rejectBusCarrierLimits(network, refuse)
-
-  /** `sign` scales a one-port's term in the bus balance, and a load's `p_set` on the right-hand
-    * side (`constraints.py`, `define_nodal_balance_constraints`). The balance here writes the
-    * defaults in: +1 for a generator, storage unit or store, and -1 for a load.
-    */
-  def rejectSign(network: Network, refuse: String => Nothing): Unit =
-    signed.flatMap(network.table).foreach { table =>
-      if table.static.contains("sign") then
-        val default = ComponentTable.empty(table.spec).float("sign", "")
-        table.ids.foreach { id =>
-          val sign = table.float("sign", id)
-          if sign != default then
-            refuse(
-              s"${table.spec.name} '$id' has sign = $sign; PyPSA multiplies its term in the bus " +
-                s"balance by it, and this model writes the default, $default, in its place"
-            )
-        }
-    }
 
   /** `define_nominal_constraints_per_bus_carrier` reads every `Bus` column named
     * `nom_min_<carrier>` or `nom_max_<carrier>` (with an optional `_<period>`). Deprecated

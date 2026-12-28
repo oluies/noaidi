@@ -1,0 +1,4 @@
+name,bus,control,p_nom,sign,carrier,marginal_cost
+g,A,Slack,300.0,1.0,gas,10.0
+flex,A,PQ,30.0,-1.0,flex,-20.0
+gB,B,PQ,300.0,1.0,gas,0.0

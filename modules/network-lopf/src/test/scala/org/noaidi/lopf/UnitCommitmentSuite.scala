@@ -461,11 +461,54 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
     assertEqualsDouble(result.objective, expected, 1e-6 * expected, s"${result.solution}")
   }
 
-  test("a generator set point is refused, static or as a series") {
-    refusesWith("p_set")(midWith("p_set", "100.0", ""))
-    refusesWith("p_set")(fixtureWith(
-      "generators-p_set.csv" -> ",base\n0,100.0\n1,100.0\n2,100.0\n3,100.0\n4,100.0\n5,100.0\n6,100.0\n7,100.0\n"
-    ))
+  // Set points were refused here and are built now, from `FixedDispatch` as in `Lopf` (#179).
+  // Each objective is PyPSA 1.4.0's with HiGHS on the same edit of the commitment golden, which
+  // costs 17,000 without one.
+  test("a static set point on a committable unit pins it, and holds it on") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(midWith("p_set", "40.0", ""), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 29700.0, 1e-3, s"${result.solution}")
+    (0 until 8).foreach { t =>
+      assertEqualsDouble(result.output("mid", t), 40.0, 1e-4, s"mid at snapshot $t")
+      // Unconstrained, `mid` is off at 3-5; a positive set point needs its status at 1.
+      assert(result.committed("mid", t), s"mid must be committed at snapshot $t")
+    }
+  }
+
+  test("a set point given as a series pins only the snapshots it covers") {
+    assume(available, "goldens missing")
+    // `peak`, which is not committable and ran not at all, at 20 for snapshots 3 and 4. The
+    // blank cells are NaN, no set point, and leave `peak` free elsewhere.
+    val result = UnitCommitment.solve(fixtureWith(
+      "generators-p_set.csv" -> ",peak\n0,\n1,\n2,\n3,20.0\n4,20.0\n5,\n6,\n7,\n"
+    ), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 19800.0, 1e-3, s"${result.solution}")
+    Seq(3, 4).foreach(t => assertEqualsDouble(result.output("peak", t), 20.0, 1e-4, s"peak at $t"))
+  }
+
+  test("a zero set point on a committable unit holds it off, through its minimum down time") {
+    assume(available, "goldens missing")
+    // `base` at 0 at snapshot 3. Its `p_min_pu` is 0.4, so the status has to go to 0 there, and
+    // `min_down_time` 2 keeps it off at 4 as well.
+    val result = UnitCommitment.solve(fixtureWith(
+      "generators-p_set.csv" -> ",base\n0,\n1,\n2,\n3,0.0\n4,\n5,\n6,\n7,\n"
+    ), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 23200.0, 1e-3, s"${result.solution}")
+    Seq(3, 4).foreach(t => assert(!result.committed("base", t), s"base must be off at $t"))
+  }
+
+  test("a set point above the unit's rating is infeasible, as PyPSA reports it") {
+    assume(available, "goldens missing")
+    // `mid` is rated 100. PyPSA returns `warning`/`infeasible`; this is not a refusal.
+    val result = UnitCommitment.solve(midWith("p_set", "120.0", ""), params)
+    assertEquals(result.status, MilpStatus.Infeasible, s"${result.solution}")
+  }
+
+  test("an infinite set point is refused by name") {
+    refusesWith("p_set")(midWith("p_set", "inf", ""))
   }
 
   test("a maintainable generator is refused") {

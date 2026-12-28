@@ -190,7 +190,7 @@ uv pip install --python reference/.venv/bin/python "prima-lp[pypsa]==0.4.1" "hig
 ./reference/.venv/bin/python reference/test_prima_solver.py scigrid-de # or some
 ```
 
-All 42 networks with a recorded optimum agree. The file says where the comparison stops and
+All 43 networks with a recorded optimum agree. The file says where the comparison stops and
 why: faces of optima are skipped rather than compared, a mixed-integer network has no prices
 from branch-and-bound, and one network's prices are a face the determinacy probe misses.
 
@@ -202,11 +202,11 @@ carry its own certificate, computed from linopy's matrices: primal and dual resi
 duality gap, so the check does not depend on two solvers breaking ties alike.
 
 ```bash
-./reference/.venv/bin/python reference/test_prima_scenarios.py                   # 41 networks x 7 scenarios
+./reference/.venv/bin/python reference/test_prima_scenarios.py                   # 42 networks x 7 scenarios
 ./reference/.venv/bin/python reference/test_prima_scenarios.py store-bank congested
 ```
 
-All 287 agree. Before Prima 0.2.0, four did not: hundredfold-load networks with nothing that
+All 294 agree. Before Prima 0.2.0, four did not: hundredfold-load networks with nothing that
 can be built to meet the load, which HiGHS proves infeasible and Prima, with presolve on, ran
 to its iteration limit ([oluies/prima#27](https://github.com/oluies/prima/issues/27)). A scenario known to disagree goes in `KNOWN`, strictly: once it agrees, the
 run fails until the entry is removed.

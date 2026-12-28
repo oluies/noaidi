@@ -225,12 +225,20 @@ object Lopf:
     expandable.foreach { (table, ids) =>
       val attribute = Expansion.nominalAttribute(table.spec.name)
       ids.foreach { id =>
+        // A finite `{p,s,e}_nom_set` fixes the capacity (#182). PyPSA writes that as an
+        // equality row, `define_fixed_nominal_constraints`, beside the `_min`/`_max` bounds;
+        // here it is the column's own bounds, which is the same feasible set -- a `_set` outside
+        // `[_min, _max]` is refused in `Expansion.reject`, where PyPSA's is infeasible.
+        val set     = table.float(s"${attribute}_set", id)
+        val (lo, hi) =
+          if set.isFinite then (set, set)
+          else (table.float(s"${attribute}_min", id), table.float(s"${attribute}_max", id))
         declare(
           Expansion.capacityKey(table.spec.name),
           id,
           Expansion.NoSnapshot,
-          table.float(s"${attribute}_min", id),
-          table.float(s"${attribute}_max", id),
+          lo,
+          hi,
           // Weighted by the periods the asset is active in, which on a flat index
           // is 1.0 and changes nothing. One column per asset either way -- see
           // `Expansion.costWeight` for why a build year does not get its own.

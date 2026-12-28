@@ -45,10 +45,10 @@ figures below were measured here, before the move.
 Prima is also checked from PyPSA's side, on every pull request. PyPSA builds each golden
 network's linopy model and Prima solves it in place of HiGHS through
 [`prima_lp.linopy`](https://github.com/oluies/prima), so PyPSA's own post-processing runs on
-Prima's answer. All 42 networks with a recorded optimum agree with what HiGHS recorded. Then
-41 of them are pushed into seven scenarios each -- load up and down, branches at half
+Prima's answer. All 43 networks with a recorded optimum agree with what HiGHS recorded. Then
+42 of them are pushed into seven scenarios each -- load up and down, branches at half
 capacity, scarce renewables, jittered costs, a load nothing can meet -- and solved by both
-solvers in the same run: all 287 agree on outcome and objective, and each optimal LP answer
+solvers in the same run: all 294 agree on outcome and objective, and each optimal LP answer
 is held to its own certificate from linopy's matrices -- primal and dual residuals and the
 duality gap -- so the check does not depend on two solvers breaking ties alike. That sweep
 is what found a presolve bug that hid infeasibility

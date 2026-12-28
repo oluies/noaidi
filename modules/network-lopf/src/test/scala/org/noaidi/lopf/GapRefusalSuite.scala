@@ -411,12 +411,19 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     mutate("store-bank", "stores.csv", setColumn(_, "sign", "-1.0"))
   }
 
-  // A fixed capacity on an extendable asset, which `define_fixed_nominal_constraints` pins.
-  refuses("an extendable generator with p_nom_set", "p_nom_set") {
-    mutate("ac-dc-meshed", "generators.csv", setColumn(_, "p_nom_set", "100.0"))
+  // A fixed capacity is built now (#182, the `nominal-set` golden). What stays refused is the
+  // two cases PyPSA has no answer for: a `_set` outside `[_min, _max]`, which it reports
+  // infeasible, and a `_set` on a fixed asset, where it raises `KeyError`.
+  refuses("an extendable generator with p_nom_set above p_nom_max", "p_nom_set") {
+    // On one gas unit, whose `p_nom_min` is 0. The wind units' is 100, so capping them at 50
+    // would trip the `_min` above `_max` refusal first, with a message about something else.
+    val gas = "Manchester Gas"
+    mutate("ac-dc-meshed", "generators.csv", text =>
+      setColumn(setColumn(text, "p_nom_set", (id, c) => if id == gas then "100.0" else ""),
+                "p_nom_max", (id, c) => if id == gas then "50.0" else c))
   }
-  refuses("an extendable line with s_nom_set", "s_nom_set") {
-    mutate("ac-dc-meshed", "lines.csv", setColumn(_, "s_nom_set", "500.0"))
+  refuses("a fixed generator with p_nom_set", "not extendable") {
+    mutate("ac-dc-dispatch", "generators.csv", setColumn(_, "p_nom_set", "100.0"))
   }
 
   // A voltage-angle limit, which bounds a branch's flow.
@@ -444,9 +451,6 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     Lopf.build(mutateAll("ac-dc-dispatch",
                          "generators.csv" -> (setColumn(_, "sign", "1.0")),
                          "loads.csv"      -> (setColumn(_, "sign", "-1.0")))): Unit
-    // `p_nom_set` on a fixed asset: PyPSA's constraint selects a capacity variable, which a
-    // fixed asset does not have.
-    Lopf.build(mutate("ac-dc-dispatch", "generators.csv", setColumn(_, "p_nom_set", "100.0"))): Unit
     // `v_ang_min`, deprecated and ignored upstream; `v_ang_max` applies symmetrically.
     Lopf.build(mutate("ac-dc-dispatch", "lines.csv", setColumn(_, "v_ang_min", "-5.0"))): Unit
     // A per-bus limit column that is present and empty everywhere sets nothing.

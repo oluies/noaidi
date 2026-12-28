@@ -67,10 +67,9 @@ object Commitment:
     * Ignoring the flag errs in the '''cheap''' direction, which is the one this
     * port refuses on sight rather than reasons about: a unit that must stand down
     * for some window is instead available at every snapshot, so the answer comes
-    * out below the truth and reports `Optimal`. [[UnitCommitment]] does not model
-    * it either, so unlike the committable case there is no second path to name --
-    * the remedy is to clear the flag, or to keep the maintenance out of the
-    * network handed here.
+    * out below the truth and reports `Optimal`. [[UnitCommitment]] models it on a
+    * fixed-capacity generator ([[Maintenance]], #179), so as with the committable
+    * case there is a second path to name.
     *
     * Swept over every table declaring the attribute, as the committable check is
     * and for the same reason: PyPSA puts `maintainable` on Generator, Link and
@@ -86,7 +85,8 @@ object Commitment:
               s"${table.spec.name} '$id' is maintainable, so PyPSA schedules maintenance_events " +
                 "outages of maintenance_duration snapshots against it, capped at maintenance_pu; " +
                 "placing them is an integer decision and this builds a linear model, which would " +
-                "leave the entity available at every snapshot and answer below the truth"
+                "leave the entity available at every snapshot and answer below the truth; " +
+                "UnitCommitment schedules it on a generator"
             )
         }
     }

@@ -9,6 +9,7 @@ final class UcResult private[lopf] (
     val status: MilpStatus,
     private val dispatch: Map[(String, Int), Double],
     private val commitment: Map[(String, Int), Boolean],
+    private val maintenance: Map[(String, Int), Double],
     val objective: Double,
     val bestBound: Double,
     val nodesExplored: Int,
@@ -36,6 +37,12 @@ final class UcResult private[lopf] (
       (generator, snapshot),
       throw new NoSuchElementException(s"no commitment for '$generator' at snapshot $snapshot"),
     )
+
+  /** A maintainable unit's maintenance status, PyPSA's `generators_t.maintenance`: 1 while an
+    * outage covers the snapshot, 0 otherwise. 0 for a unit that is not maintainable.
+    */
+  def inMaintenance(generator: String, snapshot: Int): Double =
+    maintenance.getOrElse((generator, snapshot), 0.0)
 
 /** Unit commitment: which thermal units run, as well as how much they produce.
   *
@@ -137,6 +144,11 @@ object UnitCommitment:
     val buses      = network.require("Bus").ids
 
     val committable = generators.ids.filter(isCommittable(generators, _))
+
+    // Maintenance outages to place, and where each unit's may start (#179). See [[Maintenance]].
+    val maintained = Maintenance.units(generators).map(u => u.id -> u).toMap
+    val weights    = snapshots.map(network.weighting("generators", _))
+    val windowEnds = maintained.view.mapValues(u => Maintenance.windowEnds(weights, u.duration)).toMap
     val units = committable.map { id =>
       Committable(
         table = generators,
@@ -212,6 +224,14 @@ object UnitCommitment:
         // A committable unit with p_min_pu above p_max_pu is merely forced off, in both models.
         // A fixed one has an empty box, which PyPSA reports infeasible and this used to swap
         // into a range (#184).
+        // A maintainable unit's limits are coefficients on its maintenance status, so they have
+        // to be finite, as a committable unit's are.
+        else if maintained.contains(id) && !(limit.lo.isFinite && limit.hi.isFinite) then
+          throw new UnsupportedNetwork(
+            s"maintainable generator '$id' has limits ${limit.lo} and ${limit.hi} at snapshot " +
+              s"${network.snapshots(t)}; a maintenance row multiplies them by the unit's status, " +
+              "and they have to be finite"
+          )
         // A NaN limit is no limit on that side, as in `Lopf.activeBounds` and PyPSA (#186).
         else if limit.lo.isNaN || limit.hi.isNaN then
           declare("p", id, t,
@@ -223,7 +243,17 @@ object UnitCommitment:
               s"${limit.lo} above its upper bound of ${limit.hi} (p_min_pu above p_max_pu), " +
               "which makes PyPSA's problem infeasible there"
           )
+        // Bounded by rows rather than by its box while it can be out: the rows move with `m`.
+        else if maintained.contains(id) then
+          declare("p", id, t, Double.NegativeInfinity, Double.PositiveInfinity, cost): Unit
         else declare("p", id, t, limit.lo, limit.hi, cost): Unit
+      }
+      maintained.foreach { (id, _) =>
+        declare("m", id, t, 0.0, 1.0, 0.0): Unit
+        // A start whose window does not fit is pinned off: `maint-start-horizon` upstream.
+        declare("ms", id, t, 0.0, if windowEnds(id)(t) < snapshots.size then 1.0 else 0.0, 0.0): Unit
+        if limits((id, t)).committable then
+          declare("w", id, t, 0.0, Double.PositiveInfinity, 0.0): Unit
       }
       units.foreach { u =>
         declare("u", u.id, t, 0.0, 1.0, 0.0): Unit
@@ -288,9 +318,11 @@ object UnitCommitment:
         val limit = limits((u.id, t))
 
         // p - p_max * u <= 0  and  p - p_min * u >= 0, with the same `hi` the
-        // column bound was built from.
-        builder.lessThan(Seq((p, 1.0), (on, -limit.hi)), 0.0)
-        builder.greaterThan(Seq((p, 1.0), (on, -limit.lo)), 0.0)
+        // column bound was built from. A maintainable unit adds `α · w` on each side, `w` being
+        // `u · m`, so its limits shrink by `maintenance_pu` while it is out and committed.
+        val out = maintained.get(u.id).map(m => (columns(("w", u.id, t)), m.fraction))
+        builder.lessThan(Seq((p, 1.0), (on, -limit.hi)) ++ out.map((w, a) => (w, a * limit.hi)), 0.0)
+        builder.greaterThan(Seq((p, 1.0), (on, -limit.lo)) ++ out.map((w, a) => (w, a * limit.lo)), 0.0)
 
         // su - sd = u[t] - u[t-1], which pins both switch variables at once:
         // they cannot both be positive at an optimum because both carry a
@@ -320,6 +352,30 @@ object UnitCommitment:
       }
     }
 
+    // Maintenance scheduling (#179): the event count, each snapshot's coverage, and the status
+    // reaching the dispatch. See [[Maintenance]] for the formulation and where it comes from.
+    maintained.foreach { (id, unit) =>
+      builder.equalityConstraint(snapshots.map(t => (columns(("ms", id, t)), 1.0)), unit.events.toDouble)
+      snapshots.foreach { t =>
+        val m = columns(("m", id, t))
+        builder.equalityConstraint(
+          (m, -1.0) +: Maintenance.covering(windowEnds(id), t).map(s => (columns(("ms", id, s)), 1.0)),
+          0.0)
+        val p     = columns(("p", id, t))
+        val limit = limits((id, t))
+        if limit.committable then
+          val on = columns(("u", id, t))
+          val w  = columns(("w", id, t))
+          builder.lessThan(Seq((w, 1.0), (on, -1.0)), 0.0)
+          builder.lessThan(Seq((w, 1.0), (m, -1.0)), 0.0)
+          builder.greaterThan(Seq((w, 1.0), (on, -1.0), (m, -1.0)), -1.0)
+        else
+          // lo · (1 - α·m) <= p <= hi · (1 - α·m), written as PyPSA writes it.
+          builder.lessThan(Seq((p, 1.0), (m, unit.fraction * limit.hi)), limit.hi)
+          builder.greaterThan(Seq((p, 1.0), (m, unit.fraction * limit.lo)), limit.lo)
+      }
+    }
+
     // An energy budget over the horizon, the rows `Lopf` builds from the same module (#179).
     // Over `p` alone, as PyPSA's `define_total_supply_constraints`: a committed unit's status
     // does not enter it.
@@ -328,14 +384,17 @@ object UnitCommitment:
     val (problem, _) = builder.build()
 
     // Only the status variables are integer. `su` and `sd` follow from them.
-    val integers = columns.collect { case (("u", _, _), index) => index }.toSet
+    // And the maintenance starts, from which `m` and `w` follow.
+    val integers = columns.collect { case ((("u" | "ms"), _, _), index) => index }.toSet
 
     val milp = BranchAndBound.solve(problem, integers, params)
 
-    val dispatch   = mutable.Map.empty[(String, Int), Double]
-    val commitment = mutable.Map.empty[(String, Int), Boolean]
+    val dispatch    = mutable.Map.empty[(String, Int), Double]
+    val commitment  = mutable.Map.empty[(String, Int), Boolean]
+    val maintenance = mutable.Map.empty[(String, Int), Double]
     if milp.primal.nonEmpty then
       snapshots.foreach { t =>
+        maintained.keys.foreach(id => maintenance((id, t)) = milp.primal(columns(("m", id, t))))
         generators.ids.foreach { id =>
           dispatch((id, t)) = milp.primal(columns(("p", id, t)))
           commitment((id, t)) =
@@ -348,6 +407,7 @@ object UnitCommitment:
       status = milp.status,
       dispatch = dispatch.toMap,
       commitment = commitment.toMap,
+      maintenance = maintenance.toMap,
       objective = milp.objectiveValue,
       bestBound = milp.bestBound,
       nodesExplored = milp.nodesExplored,
@@ -495,17 +555,16 @@ object UnitCommitment:
       }
     }
 
+    // Maintenance is scheduled (#179), against what PyPSA's strict consistency check refuses.
+    generators.foreach(Maintenance.reject(network, _, m => throw new UnsupportedNetwork(m)))
+
     // What PyPSA 1.4.0's commitment solve reads and this one did not, so each was a different
     // answer reported as `Optimal` (#179, #181). `sign` was one (#178), and the balance carries
     // it now.
     generators.foreach { table =>
       table.ids.foreach { id =>
-        // An energy budget and a set point were refused here too, and are built now (#179).
-        if table.static.contains("maintainable") && table.bool("maintainable", id) then
-          throw new UnsupportedNetwork(
-            s"generator '$id' is maintainable; PyPSA schedules maintenance outages against it, " +
-              "which this model does not, so the unit would be available at every snapshot"
-          )
+        // An energy budget, a set point and maintenance were refused here too, and are built
+        // now (#179).
         // Both are `static or series`, and PyPSA charges them per snapshot. This charges the
         // static value at every snapshot, so a series that differs from it is refused.
         Seq("start_up_cost", "shut_down_cost").foreach { attribute =>

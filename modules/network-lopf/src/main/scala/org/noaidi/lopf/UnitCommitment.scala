@@ -266,6 +266,18 @@ object UnitCommitment:
       }
     }
 
+    // A generator's set point pins its `p`, the rows `Lopf` builds from the same module, with
+    // the same activity mask and the same refusal of an infinite one (#179). PyPSA applies it
+    // to a committable unit too, in the loop that builds its commitment rows, so a set point
+    // above zero holds the unit on and a zero one may hold it off. `FixedDispatch` keys a
+    // column by component name and this model by `"p"`, hence the view.
+    FixedDispatch.constrain(
+      network,
+      columns.collect { case (("p", id, t), index) => (generators.spec.name, id, t) -> index },
+      builder,
+      message => throw new UnsupportedNetwork(message),
+    )
+
     snapshots.foreach { t =>
       units.foreach { u =>
         val p  = columns(("p", u.id, t))
@@ -488,17 +500,7 @@ object UnitCommitment:
     // it now.
     generators.foreach { table =>
       table.ids.foreach { id =>
-        // A set point: `Lopf` builds it, as `FixedDispatch`, and this model has no such row.
-        // The default is NaN. (An energy budget was refused here too, and is built now, #179.)
-        val setPoint = (("statically", table.float("p_set", id)) +:
-          network.snapshots.indices.map(t => (s"at snapshot $t", table.valueAt("p_set", id, t))))
-          .find(_._2.isFinite)
-        setPoint.foreach { (where, value) =>
-          throw new UnsupportedNetwork(
-            s"generator '$id' has p_set = $value $where; PyPSA pins its dispatch there, and this " +
-              "commitment model has no set-point row. Lopf builds it"
-          )
-        }
+        // An energy budget and a set point were refused here too, and are built now (#179).
         if table.static.contains("maintainable") && table.bool("maintainable", id) then
           throw new UnsupportedNetwork(
             s"generator '$id' is maintainable; PyPSA schedules maintenance outages against it, " +

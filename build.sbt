@@ -49,7 +49,7 @@ ThisBuild / version      := "0.1.0-SNAPSHOT"
 // debugging a compile error with a misleading cause.
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature")
 
-val munitVersion  = "1.3.6"
+val munitVersion  = "1.3.7"
 // Prima, from Maven Central. `prima-ojalgo` is a test dependency only, and brings the
 // ojAlgo it was built against (57.x, which loads on every JDK in the matrix).
 // CI's prima-vs-highs job reads this line too, and installs `prima-lp` from PyPI at the same

@@ -1292,6 +1292,55 @@ def signed():
     return n
 
 
+def bus_carrier_limits():
+    """Per-bus capacity limits by carrier, the deprecated `nom_min_<carrier>`/`nom_max_<carrier>`
+    columns on `buses`.
+
+    `define_nominal_constraints_per_bus_carrier` reads every bus column whose name starts with
+    `nom_` and, for `nom_min_<carrier>` and `nom_max_<carrier>`, bounds the sum of the
+    extendable one-port capacities of that carrier at that bus: `p_nom` of generators and
+    storage units and `e_nom` of stores, all in one row. Deprecated since PyPSA 1.0 in favour
+    of a `tech_capacity_expansion_limit` global constraint, and still applied in 1.4.0.
+
+    Three limits bind and one builds no row:
+
+      - `nom_max_wind` 50 at A caps `windA`, which would otherwise be 225 MW;
+      - `nom_max_battery` 30 at A caps the store's `e_nom`, which would otherwise be 92.5 MWh;
+      - `nom_min_gas` 20 at A forces 20 MW of `gasA`, which nothing else would build;
+      - `nom_max_gas` 10 at B has nothing extendable of that carrier to sum, since `gasB` is
+        fixed, and PyPSA drops the empty row rather than reading it as `0 <= 10`.
+
+    PyPSA pays 4,066.67 with the limits and 2,795 without them. The wind units carry small
+    distinct marginal costs so that curtailment is not a tie between them.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(3))
+
+    for bus in ("A", "B"):
+        n.add("Bus", bus, carrier="AC")
+    for carrier in ("AC", "wind", "gas", "battery"):
+        n.add("Carrier", carrier)
+
+    n.add("Line", "AB", bus0="A", bus1="B", x=0.1, r=0.01, s_nom=1000.0, carrier="AC")
+    n.add("Generator", "windA", bus="A", carrier="wind", p_nom_extendable=True,
+          capital_cost=10.0, marginal_cost=1.0, p_max_pu=[0.9, 0.5, 0.2])
+    n.add("Generator", "windB", bus="B", carrier="wind", p_nom_extendable=True,
+          capital_cost=12.0, marginal_cost=2.0, p_max_pu=[0.3, 0.8, 0.6])
+    n.add("Generator", "gasA", bus="A", carrier="gas", p_nom_extendable=True,
+          capital_cost=40.0, marginal_cost=50.0)
+    n.add("Generator", "gasB", bus="B", carrier="gas", p_nom=100.0, marginal_cost=60.0)
+    n.add("Store", "st", bus="A", carrier="battery", e_nom_extendable=True, capital_cost=2.0,
+          e_cyclic=True, marginal_cost=0.1)
+    n.add("Load", "dA", bus="A", p_set=[60.0, 80.0, 70.0])
+    n.add("Load", "dB", bus="B", p_set=[50.0, 40.0, 60.0])
+
+    n.buses.loc["A", "nom_max_wind"] = 50.0
+    n.buses.loc["A", "nom_max_battery"] = 30.0
+    n.buses.loc["A", "nom_min_gas"] = 20.0
+    n.buses.loc["B", "nom_max_gas"] = 10.0
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2749,6 +2798,7 @@ NETWORKS = {
     "nominal-set": nominal_set,
     "angle-limit": angle_limit,
     "signed": signed,
+    "bus-carrier-limits": bus_carrier_limits,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,

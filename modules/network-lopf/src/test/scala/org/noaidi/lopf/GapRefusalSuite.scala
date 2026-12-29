@@ -392,8 +392,8 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
 
   // ---- Read by PyPSA 1.4.0's optimiser and by nothing here (#178, #182, #183, #184, #187) ---
   //
-  // Each was a different answer reported as `Optimal` before `Ignored` and `activeBounds`
-  // refused it. The worked examples are on the issues; what these assert is the refusal, and
+  // Each was a different answer reported as `Optimal` before `Ignored` (since emptied by the
+  // changes that built each feature) and `activeBounds` refused it. The worked examples are on the issues; what these assert is the refusal, and
   // the cases after them that it stops exactly where PyPSA's own reading does.
 
   // `sign` was refused here and is built now (#178): the bus balance carries it, against the
@@ -417,10 +417,9 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
   // A voltage-angle limit was refused here and is built now (#183): `AngleLimit`, against the
   // `angle-limit` golden. Two cases deleted in the change that built it.
 
-  // The deprecated per-bus carrier limits, read from any `nom_min_*`/`nom_max_*` column.
-  refuses("a per-bus carrier capacity limit", "nom_max_wind") {
-    mutate("ac-dc-meshed", "buses.csv", setColumn(_, "nom_max_wind", "50"))
-  }
+  // The deprecated per-bus carrier limits were refused here and are built now (#187):
+  // `BusCarrierLimit`, against the `bus-carrier-limits` golden. One case deleted in the change
+  // that built it.
 
   // A per-unit minimum above the maximum, which used to be swapped into a range.
   refuses("a fixed generator whose p_min_pu is above its p_max_pu", "lower bound") {

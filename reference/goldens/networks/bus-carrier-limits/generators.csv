@@ -1,0 +1,5 @@
+name,bus,control,p_nom,p_nom_extendable,carrier,marginal_cost,capital_cost
+windA,A,Slack,0.0,True,wind,1.0,10.0
+windB,B,PQ,0.0,True,wind,2.0,12.0
+gasA,A,PQ,0.0,True,gas,50.0,40.0
+gasB,B,PQ,100.0,False,gas,60.0,0.0

@@ -1,0 +1,3 @@
+name,control,generator,sub_network,nom_max_wind,nom_max_battery,nom_min_gas,nom_max_gas
+A,Slack,windA,0,50.0,30.0,20.0,
+B,PQ,,0,,,,10.0

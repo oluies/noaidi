@@ -511,8 +511,99 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
     refusesWith("p_set")(midWith("p_set", "inf", ""))
   }
 
-  test("a maintainable generator is refused") {
-    refusesWith("maintainable")(midWith("maintainable", "True", "False"))
+  // Maintenance was refused here and is scheduled now (#179, `Maintenance`). Each objective is
+  // PyPSA 1.4.0's with HiGHS on the same edit of the commitment golden, which costs 17,000
+  // unmaintained.
+  private val maintenanceDefaults = Seq(
+    "maintainable" -> "False", "maintenance_duration" -> "0.0",
+    "maintenance_events" -> "1", "maintenance_pu" -> "1.0")
+
+  /** The commitment golden with `values` set on `unit`, every other cell at its default. */
+  private def maintained(unit: String, values: (String, String)*)(text: String): String =
+    (maintenanceDefaults.map(_._1) ++ values.map(_._1)).distinct.foldLeft(text) { (t, column) =>
+      val default = maintenanceDefaults.toMap.get(column)
+      setColumn(t, column, (id, current) =>
+        if id == unit then values.toMap.getOrElse(column, default.getOrElse(current))
+        else default.getOrElse(current))
+    }
+
+  private def maintenance(result: UcResult, id: String): Seq[Double] =
+    (0 until 8).map(result.inMaintenance(id, _))
+
+  test("a committable unit goes out where it costs least, and stays committed through it") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(mutate("unit-commitment", "generators.csv",
+      maintained("base", "maintainable" -> "True", "maintenance_duration" -> "2.0")), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 21100.0, 1e-3, s"${result.solution}")
+    // Snapshots 4 and 5, the two lowest loads, where `mid` can carry them.
+    assertEquals(maintenance(result, "base").map(math.round), Seq(0L, 0L, 0L, 0L, 1L, 1L, 0L, 0L))
+    // Out but committed at zero output: decommitting would pay 200 to shut down and 500 to start.
+    Seq(4, 5).foreach { t =>
+      assert(result.committed("base", t), s"base should stay committed at $t")
+      assertEqualsDouble(result.output("base", t), 0.0, 1e-4, s"base at $t")
+    }
+  }
+
+  test("a partial outage shrinks the minimum as well as the maximum") {
+    assume(available, "goldens missing")
+    // `mid` loses half its capacity for 3 snapshots. Out at 0-2, its 30 MW minimum is 15, which
+    // is cheaper than unmaintained: 16,700 against 17,000.
+    val result = UnitCommitment.solve(mutate("unit-commitment", "generators.csv",
+      maintained("mid", "maintainable" -> "True", "maintenance_duration" -> "3.0",
+                 "maintenance_pu" -> "0.5")), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 16700.0, 1e-3, s"${result.solution}")
+    assertEqualsDouble(result.output("mid", 1), 15.0, 1e-4, "mid at its halved minimum")
+  }
+
+  test("a fixed unit's outage bounds its dispatch through rows") {
+    assume(available, "goldens missing")
+    // `base` made non-committable, so its 60 MW minimum is a floor the outage has to lift.
+    val result = UnitCommitment.solve(mutate("unit-commitment", "generators.csv", text =>
+      maintained("base", "maintainable" -> "True", "maintenance_duration" -> "2.0")(
+        setColumn(text, "committable", (id, c) => if id == "base" then "False" else c))), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 21100.0, 1e-3, s"${result.solution}")
+    assertEquals(maintenance(result, "base").map(math.round), Seq(0L, 0L, 0L, 0L, 1L, 1L, 0L, 0L))
+    Seq(4, 5).foreach(t => assertEqualsDouble(result.output("base", t), 0.0, 1e-4, s"base at $t"))
+  }
+
+  test("two events take two disjoint windows") {
+    assume(available, "goldens missing")
+    val result = UnitCommitment.solve(mutate("unit-commitment", "generators.csv",
+      maintained("mid", "maintainable" -> "True", "maintenance_duration" -> "2.0",
+                 "maintenance_events" -> "2")), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 18700.0, 1e-3, s"${result.solution}")
+    // Where is a face (PyPSA took 3-4 and 5-6); that it is four snapshots out is not.
+    assertEqualsDouble(maintenance(result, "mid").sum, 4.0, 1e-6)
+  }
+
+  test("a window is measured in weighted hours, not in snapshots") {
+    assume(available, "goldens missing")
+    // Every snapshot two hours long against the `generators` weighting, so 3 hours of
+    // maintenance take two snapshots, not three: PyPSA's 21,100, the same as 2 hours at 1.0.
+    val result = UnitCommitment.solve(mutateAll("unit-commitment",
+      "generators.csv" -> maintained("base", "maintainable" -> "True", "maintenance_duration" -> "3.0"),
+      "snapshots.csv"  -> (setColumn(_, "generators", "2.0"))), params)
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 21100.0, 1e-3, s"${result.solution}")
+    assertEquals(maintenance(result, "base").map(math.round), Seq(0L, 0L, 0L, 0L, 1L, 1L, 0L, 0L))
+  }
+
+  test("what PyPSA's strict consistency check raises on is refused") {
+    // A duration that is not positive, and events that need more than the 8-hour horizon.
+    refusesWith("maintenance_duration")(mutate("unit-commitment", "generators.csv",
+      maintained("base", "maintainable" -> "True")))
+    refusesWith("horizon")(mutate("unit-commitment", "generators.csv",
+      maintained("base", "maintainable" -> "True", "maintenance_duration" -> "9.0")))
+    refusesWith("horizon")(mutate("unit-commitment", "generators.csv",
+      maintained("base", "maintainable" -> "True", "maintenance_duration" -> "5.0",
+                 "maintenance_events" -> "2")))
+    refusesWith("maintenance_events")(mutate("unit-commitment", "generators.csv",
+      maintained("base", "maintainable" -> "True", "maintenance_duration" -> "2.0",
+                 "maintenance_events" -> "0")))
   }
 
   test("a start-up or shut-down cost that varies by snapshot is refused") {

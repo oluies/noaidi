@@ -309,26 +309,10 @@ object SchemaSweepSuite:
     * thing to delete.
     */
   val ledger: Vector[Ruling] =
-    // ---- Read only behind a refusal ------------------------------------------
-    //
-    // Maintenance scheduling, new in PyPSA 1.3.0. `Commitment.reject` refuses any
-    // entity with `maintainable` set, on any component declaring it, so the three
-    // attributes that describe the outages -- how many, how long, and what the
-    // entity can still do during one -- are unreachable rather than ignored.
-    //
-    // `maintainable` itself is not here: the refusal names it, and a ruling on an
-    // attribute the port names fails as stale.
-    ruled(
-      GatedByRefusal,
-      "read only when maintainable is set, which Commitment.reject refuses",
-    )(
-      "Generator.maintenance_duration",
-      "Generator.maintenance_events",
-      "Generator.maintenance_pu",
-      "Link.maintenance_duration",
-      "Link.maintenance_events",
-      "Link.maintenance_pu",
-    ) ++
+    // Maintenance scheduling's three attributes were ruled here, as read only behind
+    // `Commitment.reject`'s refusal of `maintainable`. `UnitCommitment` schedules it now
+    // (`Maintenance`, #179) and names all three, so the rulings went with the refusal --
+    // the Process entries below too, since the sweep matches an attribute by bare name.
     // ---- Whole components this port refuses -----------------------------------
     //
     // `Lopf.rejectUnhandled` throws on any table outside its handled set, so a
@@ -355,9 +339,6 @@ object SchemaSweepSuite:
       "Process.cyclic_delay1",
       "Process.delay0",
       "Process.delay1",
-      "Process.maintenance_duration",
-      "Process.maintenance_events",
-      "Process.maintenance_pu",
       "Process.rate0",
       "Process.rate1",
       "Process.terrain_factor",

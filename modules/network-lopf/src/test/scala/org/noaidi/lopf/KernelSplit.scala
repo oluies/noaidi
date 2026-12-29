@@ -2,7 +2,7 @@ package org.noaidi.lopf
 
 import java.nio.file.{Path, Paths}
 import org.noaidi.network.{CsvReader, Schema}
-import io.github.oluies.prima.{LpProblem, LpSolution, PdhgParams, Pdhg, SparseMatrix}
+import io.github.oluies.prima.{LpProblem, LpSolution, PdhgMethod, PdhgParams, Pdhg, SparseMatrix}
 import io.github.oluies.prima.kernels.{KernelCapabilities, Kernels, ParallelKernels, ScalaKernels,
                                       VectorKernels}
 
@@ -204,15 +204,19 @@ object KernelSplit:
     // two runs are comparable in a way a separate harness per backend would not
     // be -- the overhead below is charged identically to both.
     val backend = args.lift(2).getOrElse("scala")
+    // Which PDHG variant, by `PdhgMethod`'s case name: `Average` (the default) or `Halpern`,
+    // opt-in since Prima 0.5.0. Either backend runs either method.
+    val method = args.lift(3).map(m => PdhgMethod.valueOf(m.capitalize)).getOrElse(PdhgMethod.Average)
 
     val schema  = Schema.fromFile(goldens.resolve("schema.json"))
     val network = CsvReader.read(goldens.resolve("networks").resolve(name), schema, name)
     val model   = Lopf.build(network)
     val problem = model.problem
-    val params  = PdhgParams(epsAbs = tolerance, epsRel = tolerance, maxIterations = 500_000)
+    val params  = PdhgParams(epsAbs = tolerance, epsRel = tolerance, maxIterations = 500_000,
+                             method = method)
 
     println(s"$name: ${problem.numVariables} variables, ${problem.numConstraints} rows, " +
-      s"tolerance $tolerance")
+      s"tolerance $tolerance, method $method")
 
     // What one timed call costs before it has done anything. Measured rather
     // than assumed, because it is charged per call and the operations differ by

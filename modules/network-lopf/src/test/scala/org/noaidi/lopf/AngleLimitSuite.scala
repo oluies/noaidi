@@ -1,7 +1,7 @@
 package org.noaidi.lopf
 
 import java.nio.file.Files
-import io.github.oluies.prima.{PdhgParams, SolveStatus}
+import io.github.oluies.prima.{PdhgParams, RowExpansion, SolveStatus}
 
 /** A voltage-angle limit, `v_ang_max`, on an AC line and a transformer, against PyPSA (#183).
   *
@@ -85,4 +85,24 @@ class AngleLimitSuite extends munit.FunSuite, CsvFixtures:
     assertEquals(result.status, SolveStatus.Optimal, s"${result.solution}")
     assertEqualsDouble(result.objective, reference.objective, 1e-6 * reference.objective,
       "v_ang_min moved the answer")
+  }
+
+  test("the angle rows keep the row identity Sclopf depends on, beside a later equality") {
+    assume(available, "goldens missing")
+    // The angle rows are inequalities. A store's energy balance is an equality, emitted later,
+    // and an equality after an inequality takes a standard-form index that differs from its
+    // original row, which `Sclopf.build` refuses as misindexed duals. Found by review (job 3431).
+    val dir = copyOf("angle-limit")
+    Files.writeString(dir.resolve("stores.csv"), "name,bus,e_nom,e_cyclic\nst,A,50.0,True\n")
+    val withStore = org.noaidi.network.CsvReader.read(dir, schema, "angle-limit")
+    assert(withStore.table("Store").exists(_.size == 1), "the store did not load")
+    val translation = Lopf.build(withStore).translation
+    val misindexed = (0 until translation.numOriginalRows).filterNot { r =>
+      translation.expansionOf(r) match
+        case RowExpansion.Direct(row)  => row == r
+        case RowExpansion.Negated(row) => row == r
+        case _                         => false
+    }
+    assertEquals(misindexed.toList, Nil,
+      "a row does not map to the standard-form row of the same index, so Sclopf would refuse it")
   }

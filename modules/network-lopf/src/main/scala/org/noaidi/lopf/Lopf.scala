@@ -744,11 +744,6 @@ object Lopf:
       }
     }
 
-    // Voltage-angle limits, `v_ang_max`, as two rows on each AC line's and transformer's flow
-    // (#183). Beside the Kirchhoff rows because they read the same reactance and phase shift;
-    // see `AngleLimit`.
-    AngleLimit.constrain(network, snapshots, (component, id, t) => columns((component, id, t)),
-                         builder)
 
     // A store's energy balance. Simpler than a storage unit's -- no efficiency
     // either way, no inflow, no spill -- but the sign is the thing to get right:
@@ -1283,6 +1278,14 @@ object Lopf:
     // table rather than `global_constraints.csv`, as theirs are from `carriers.csv`.
     BusCarrierLimit.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
+
+    // Voltage-angle limits, `v_ang_max`, as two rows on each AC line's and transformer's flow
+    // (#183); see `AngleLimit`. Inequalities, so here after the last equality and not beside the
+    // Kirchhoff rows whose reactance they share: there, the store balance and any `==` global
+    // constraint after them took standard-form indices that differ from their original rows,
+    // and `Sclopf.build` refused the model as misindexed (review job 3431).
+    AngleLimit.constrain(network, snapshots, (component, id, t) => columns((component, id, t)),
+                         builder)
 
     // Last of the families, and that ordering is now load-bearing rather than incidental.
     // `Stability` emits only inequalities, and the global-constraint block above emits an

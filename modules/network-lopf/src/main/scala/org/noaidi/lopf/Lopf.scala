@@ -162,10 +162,6 @@ object Lopf:
     // refusal, piecewise costs, is in `CsvReader` -- that one is a file rather
     // than a value, and the reader is what meets it.
     Cycles.rejectOptimisableShift(network, m => throw new UnsupportedNetwork(m))
-    // PyPSA 1.4.0 reads these and nothing here did, so each was a different answer reported
-    // as `Optimal`: `sign`, a fixed `_nom_set` capacity, `v_ang_max`, and the per-bus
-    // carrier limits. See `Ignored`.
-    Ignored.reject(network, m => throw new UnsupportedNetwork(m))
 
     val snapshots = network.snapshots.indices
     if snapshots.isEmpty then throw new UnsupportedNetwork("network has no snapshots")
@@ -1280,6 +1276,12 @@ object Lopf:
     // `carriers.csv` rather than by a `global_constraints.csv` row, which is why it is a call
     // of its own and not another `type` in the match.
     GrowthLimit.constrain(
+      network, columns, builder, message => throw new UnsupportedNetwork(message))
+
+    // Per-bus capacity limits by carrier, from `nom_min_<carrier>`/`nom_max_<carrier>` bus
+    // columns (#187). Inequalities only, so here with the growth limits, and from the bus
+    // table rather than `global_constraints.csv`, as theirs are from `carriers.csv`.
+    BusCarrierLimit.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
 
     // Last of the families, and that ordering is now load-bearing rather than incidental.

@@ -1,0 +1,2 @@
+name,bus,carrier,e_nom_extendable,e_cyclic,marginal_cost,capital_cost
+st,A,battery,True,True,0.1,2.0

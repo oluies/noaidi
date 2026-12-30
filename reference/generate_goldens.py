@@ -1341,6 +1341,41 @@ def bus_carrier_limits():
     return n
 
 
+def phase_shift_optimised():
+    """A phase-shifting transformer whose tap angle is a decision, `phase_shift_min < phase_shift_max`.
+
+    PyPSA 1.3.0 added `define_phase_shift_variables`: a per-snapshot variable, in degrees,
+    bounded by the two, that takes the place of the constant `phase_shift` in the Kirchhoff row
+    and in the voltage-angle limit. No cost attaches to it, so it moves only where it relieves
+    a constraint.
+
+    A line and the shifter run in parallel from A to C, one cycle. At a fixed shift of zero the
+    flow divides by reactance, the line binds at 100 MW, and the shifter carries 98.9; the rest
+    of C's load comes from its own dearer unit, for 34,160.27. With the shift free between
+    -0.2 and 0.2 degrees it goes to -0.2 at every snapshot, the shifter carries 148.8 beside
+    the line's 100, and the cost falls to 26,680.29. The range is narrow on purpose: wide enough
+    to serve C from A entirely, and the split between the two paths would be a face rather than
+    a point. Here both the line's rating and the shift's bound bind, so every series is
+    determined.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(3))
+
+    for bus in ("A", "C"):
+        n.add("Bus", bus, v_nom=380.0, carrier="AC")
+    for carrier in ("AC", "gas"):
+        n.add("Carrier", carrier)
+
+    n.add("Line", "L", bus0="A", bus1="C", x=10.0, r=0.1, s_nom=100.0)
+    n.add("Transformer", "T", bus0="A", bus1="C", x=0.07, r=0.007, s_nom=1000.0,
+          phase_shift_min=-0.2, phase_shift_max=0.2)
+    n.add("Generator", "cheap", bus="A", carrier="gas", p_nom=1000.0, marginal_cost=10.0)
+    n.add("Generator", "dear", bus="C", carrier="gas", p_nom=1000.0,
+          marginal_cost=[50.0, 70.0, 60.0])
+    n.add("Load", "d", bus="C", p_set=[300.0, 400.0, 350.0])
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2577,6 +2612,22 @@ DETERMINACY_REL = 1e-4
 STATISTICS_REL = 1e-4
 
 
+def optimised_phase_shift(n):
+    """The optimised tap angle of each phase-shifting transformer, in degrees, or None.
+
+    PyPSA 1.4.0 makes a transformer's phase shift a per-snapshot variable when
+    `phase_shift_min < phase_shift_max`, and writes the solution nowhere but the model:
+    `transformers_t.phase_shift` stays empty. Read from the variable itself, not from
+    `n.model.solution`, which aligns every variable's `name` coordinate and so carries a NaN
+    column for each generator and line beside the transformers.
+    """
+    if n.model is None or "Transformer-phase_shift" not in n.model.variables:
+        return None
+    # Snapshot by name, the orientation every other recorded frame has.
+    solution = n.model.variables["Transformer-phase_shift"].solution
+    return solution.transpose("snapshot", "name").to_pandas()
+
+
 def _series_deviation(a, b):
     """The largest elementwise disagreement between two recorded frames, or None if empty."""
     if a is None or b is None:
@@ -2667,6 +2718,7 @@ def determinacy(build, multi_invest: bool) -> dict:
         "storage_spill": lambda n: n.storage_units_t.spill,
         "store_e": lambda n: n.stores_t.e,
         "store_p": lambda n: n.stores_t.p,
+        "transformer_phase_shift": optimised_phase_shift,
     }
 
     # No objective gap either, and for the same reason as the series margins: it is the
@@ -2799,6 +2851,7 @@ NETWORKS = {
     "angle-limit": angle_limit,
     "signed": signed,
     "bus-carrier-limits": bus_carrier_limits,
+    "phase-shift-optimised": phase_shift_optimised,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,
@@ -3459,6 +3512,10 @@ def capture_network(name: str, build) -> dict:
                     results["statistics"][f"{metric}|{groupby}"] = {
                         "error": f"{type(exc).__name__}: {exc}"
                     }
+        # Only where a shift was optimised, so that every other golden's results are unchanged.
+        shift = optimised_phase_shift(m)
+        if shift is not None:
+            results["optimize"]["transformer_phase_shift"] = frame_to_json(shift)
         if name in DEGENERATE_DISPATCH:
             results["optimize"]["dispatch_note"] = DEGENERATE_DISPATCH[name]
         # Measured per series, beside the hand-written note above rather than instead of it:

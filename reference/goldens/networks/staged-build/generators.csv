@@ -1,0 +1,4 @@
+name,bus,control,p_nom,carrier,marginal_cost,build_year,lifetime,ramp_limit_up
+cheapA,A,Slack,300.0,gas,10.0,0,inf,
+dearC,C,PQ,300.0,gas,80.0,0,inf,
+newC,C,PQ,150.0,gas,20.0,2040,30.0,0.2

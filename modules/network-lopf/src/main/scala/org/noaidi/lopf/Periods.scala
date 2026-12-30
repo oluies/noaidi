@@ -250,66 +250,17 @@ object Periods:
     // constraint rather than about the periods. PyPSA raises `UnboundLocalError`
     // there, having bound its period index only under `multi_investment_periods`.
 
-    // Two row families are built once over the whole horizon rather than once
-    // per period, so an asset whose activity window is not the whole horizon
-    // changes rows this model does not rebuild. Pinning the asset's columns to
-    // zero is enough for a *bound*; it is not enough for a row whose shape
-    // depends on which assets exist.
+    // Two row families depend on which assets exist, and were refused here for an asset not
+    // active over the whole horizon until each was built to PyPSA's own rule:
     //
-    //   - Kirchhoff's voltage law. `Cycles.basis` is computed on the
-    //     whole-horizon topology and the same rows are emitted at every
-    //     snapshot. PyPSA rebuilds the cycle matrix per period --
-    //     `define_kirchhoff_voltage_constraints` loops `sns.unique("period")`
-    //     and calls `n.cycle_matrix(investment_period=period)`, "reflecting the
-    //     changing network topology over time". A line built in 2040 has its
-    //     flow correctly pinned to zero in 2030, but its 2040 cycle row is still
-    //     emitted there, collapsing to `x_A*f_A + x_B*f_B = 0` over what is
-    //     really a radial path: zero flow forced along it, or 2030 infeasible.
-    //   - Ramp limits. PyPSA masks every ramp row by `c.da.active`. Here a row
-    //     spanning a period boundary ties the first snapshot after an asset is
-    //     built to the zero it was pinned to before, so a unit may not start at
-    //     more than one period's worth of ramp.
+    //   - Kirchhoff's voltage law: `Lopf` builds a cycle basis per investment period where the
+    //     passive branches differ between periods, as `n.cycle_matrix(investment_period=...)`
+    //     does upstream. A line built in 2040 closes its cycle in 2040 alone.
+    //   - Ramp limits: `Ramps` skips the row at the start of every period but the first, as
+    //     PyPSA's `period_start_mask` does, so a unit built in a period enters it freely.
     //
-    // The storage and store energy balance is the third such family and is *not*
-    // refused: its rows are emitted over each asset's active snapshots, which is
-    // PyPSA's `mask=active` exactly. That was worth doing rather than refusing
-    // because the alternative -- pinned columns and a row everywhere -- reads as
-    // masking and is not: at the first snapshot after a unit retires the row
-    // collapses to `eff_stand · soc(t-1) = 0`, forcing it empty at its last
-    // active snapshot. See `Lopf.build`.
-    //
-    // Refused rather than approximated, until the basis is rebuilt per period.
-    // The staged line build is the canonical multi-investment case, so this is
-    // not a corner: `investment-periods` is single-bus only because it is the
-    // one fixture, not because branches are unusual.
-    val horizon = network.snapshots.indices
-
-    // Membership rather than role: a passive branch in no cycle contributes no
-    // Kirchhoff row, so pinning its flow to zero is the whole of its masking and
-    // there is nothing to refuse. Computed lazily -- a network with no
-    // partly-built asset never asks, and the basis is the expensive part of the
-    // build.
-    lazy val cycled: Set[(String, String)] =
-      Cycles.basis(network).flatMap(_.terms.map((component, id, _) => (component, id))).toSet
-
-    network.tables.values.foreach { table =>
-      table.ids.foreach { id =>
-        val absent = network.investmentPeriods.filterNot(activeIn(table, id, _))
-        if absent.nonEmpty then
-          val window = s"is not active in investment period(s) ${absent.mkString(", ")}"
-          if Role.of(table.spec) == Role.PassiveBranch && cycled.contains((table.spec.name, id)) then
-            refuse(
-              s"${table.spec.name} '$id' $window; the cycle basis is built once over the whole " +
-                "horizon, so its cycle rows would still be imposed in the periods it does not exist"
-            )
-          else if Ramps.limited(table, id, horizon) then
-            refuse(
-              s"${table.spec.name} '$id' is ramp-limited and $window; the ramp rows are not masked " +
-                "by the activity window, so the period it is built in would be entered at a ramp " +
-                "from zero rather than freely"
-            )
-      }
-    }
+    // The storage and store energy balance is the third such family, and is emitted over each
+    // asset's active snapshots, which is PyPSA's `mask=active` exactly. See `Lopf.build`.
 
     // Per-period storage cycling is built -- see [[Cycling]] -- and the refusals in
     // `Storage.reject` and `Stores.reject` that this paragraph used to point at are gone.

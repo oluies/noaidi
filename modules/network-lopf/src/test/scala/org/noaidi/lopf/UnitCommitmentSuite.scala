@@ -20,6 +20,9 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
   private def results(name: String): ujson.Value =
     ujson.read(Files.readString(goldens.resolve("results").resolve(s"$name.json")))("optimize")
 
+  // The averaged method for the node LPs, which is `BnbParams`' own default too: under Halpern
+  // (Prima 0.6.1) the two-event maintenance case closes its gap at 18,700 but leaves six nodes
+  // unproven, so the search ends `Feasible` rather than `Optimal`.
   private val params = BnbParams(
     lp = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 200_000),
     maxNodes = 20_000,

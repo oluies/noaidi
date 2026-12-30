@@ -10,7 +10,7 @@ import org.scalajs.dom.document
 
 import org.noaidi.network.*
 import org.noaidi.lopf.{BidLadder, HydroOps, Lopf, LopfResult, Stability}
-import io.github.oluies.prima.{Pdhg, PdhgParams, SolveStatus}
+import io.github.oluies.prima.{Pdhg, PdhgMethod, PdhgParams, SolveStatus}
 
 /** The whole port running in a browser: a `Network`, the real `Lopf`, and Prima.
   *
@@ -156,7 +156,7 @@ object Demo:
     )
     val started = dom.window.performance.now()
     val result = Lopf.solve(n, families,
-      Pdhg.Solver(PdhgParams(epsAbs = 1e-7, epsRel = 1e-7, maxIterations = 100_000)))
+      Pdhg.Solver(PdhgParams(epsAbs = 1e-7, epsRel = 1e-7, maxIterations = 100_000, method = PdhgMethod.Halpern)))
     val elapsed = dom.window.performance.now() - started
 
     val available = Array.tabulate(Hours)(t => in.windCapacity * windProfile(t))

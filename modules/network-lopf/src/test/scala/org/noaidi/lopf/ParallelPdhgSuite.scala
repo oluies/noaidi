@@ -13,7 +13,7 @@ class ParallelPdhgSuite extends munit.FunSuite, CsvFixtures:
 
   override protected def tempPrefix: String = "noaidi-parallel-"
 
-  private val params = PdhgParams(epsAbs = 1e-6, epsRel = 1e-6, maxIterations = 200_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-6, epsRel = 1e-6, maxIterations = 200_000)
 
   private def bits(v: IArray[Double]): IndexedSeq[Long] = v.toIndexedSeq.map(java.lang.Double.doubleToLongBits)
 

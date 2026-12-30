@@ -1,6 +1,6 @@
 package org.noaidi.lopf
 
-import io.github.oluies.prima.{LpProblem, LpSolution, LpSolver, Pdhg, PdhgParams, RowTranslation, SolveStatus}
+import io.github.oluies.prima.{LpProblem, LpSolution, LpSolver, Pdhg, PdhgMethod, PdhgParams, RowTranslation, SolveStatus}
 import org.noaidi.network.*
 import org.noaidi.pf.Branches
 import scala.collection.mutable
@@ -1430,13 +1430,24 @@ object Lopf:
     // there are no two copies to diverge.
     Model(problem, translation, VariableMap(columns.toMap, balanceRows.toMap, rampRows.toMap))
 
+  /** The solver parameters a solve here uses when none are given: Prima's defaults, with the
+    * restarted Halpern method (`PdhgMethod.Halpern`, opt-in since Prima 0.5.0) in place of the
+    * averaged one.
+    *
+    * Measured on `scigrid-de` (oluies/prima#38): 1.47 times as fast at 1e-4 on one thread and
+    * about 2.5 at 1e-6, from 0.47 to 0.80 times the iterations at 0.85 times the cost of each,
+    * and ending closer to HiGHS's objective at both tolerances. Pass `PdhgParams.default` for
+    * the averaged method.
+    */
+  val defaultParams: PdhgParams = PdhgParams.default.copy(method = PdhgMethod.Halpern)
+
   /** Solve, and map the answer back onto component names.
     *
     * The result holds the '''expanded''' network — the one the model was built
     * from — so an accessor reading a branch's impedance back sees what the
     * constraints used rather than the `x = 0` a typed line carries in its file.
     */
-  def solve(input: Network, params: PdhgParams = PdhgParams.default): LopfResult =
+  def solve(input: Network, params: PdhgParams = defaultParams): LopfResult =
     solve(input, Pdhg.Solver(params))
 
   /** The same solve, with some of the optional constraint families applied. */

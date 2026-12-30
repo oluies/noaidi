@@ -42,7 +42,7 @@ class HydroOpsSuite extends munit.FunSuite, NordPsaFixtures:
   private lazy val reference: ujson.Value = referenceJson("hydro.json")
 
   // The same tolerances LopfSuite drives the goldens with.
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
 
   /** One case's stored PyPSA answer. */
   private def stored(name: String): ujson.Value = reference("cases")(name)

@@ -36,7 +36,18 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
 
   override protected def tempPrefix: String = "noaidi-stats-"
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+
+  /** The averaged method for a network whose golden records an undetermined capacity, which is
+    * `ac-dc-txcost` and its lines alone. Every branch group there is a face, and the per-key
+    * skip below is measured with PyPSA's probe, which happened to land near the averaged
+    * method's vertex: under Halpern seven line revenue groups clear the floor that PyPSA's do
+    * not, and the comparison reads a tie-break as a different set of groups.
+    */
+  private def paramsFor(name: String): PdhgParams =
+    val undetermined = results(name).obj.get("determinacy").flatMap(_.obj.get("nominal_opt"))
+      .exists(_.obj.values.exists(v => v.obj.get("determined").exists(!_.bool)))
+    if undetermined then params.copy(method = io.github.oluies.prima.PdhgMethod.Average) else params
 
   private def results(name: String): ujson.Value =
     ujson.read(Files.readString(goldens.resolve("results").resolve(s"$name.json")))
@@ -548,7 +559,7 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
       // A refusal is a skip rather than a failure: this module is downstream of the LOPF and
       // several goldens are deliberately refused there -- `unit-commitment` is committable,
       // `storage-hvdc` is extendable transmission. `GapRefusalSuite` is what asserts those.
-      val solved = scala.util.Try(Lopf.solve(n, params))
+      val solved = scala.util.Try(Lopf.solve(n, paramsFor(name)))
       assume(solved.isSuccess, s"$name is refused or failed to build: ${solved.failed.map(_.getMessage)}")
       val result = solved.get
       assume(result.status == SolveStatus.Optimal, s"$name did not solve: ${result.status}")

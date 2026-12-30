@@ -16,7 +16,7 @@ class NominalSetSuite extends munit.FunSuite, CsvFixtures:
 
   override protected def tempPrefix: String = "noaidi-nominal-set-"
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
 
   private def results(name: String): ujson.Value =
     ujson.read(Files.readString(goldens.resolve("results").resolve(s"$name.json")))("optimize")

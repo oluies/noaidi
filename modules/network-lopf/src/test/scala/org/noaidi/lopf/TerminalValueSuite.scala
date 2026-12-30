@@ -40,7 +40,7 @@ class TerminalValueSuite extends munit.FunSuite, NordPsaFixtures:
   private lazy val fixtures: Boolean      = hasReference("terminal.json")
   private lazy val reference: ujson.Value = referenceJson("terminal.json")
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
 
   private def stored(name: String): ujson.Value = reference("cases")(name)
   private def unit: String  = reference("shape")("unit").str

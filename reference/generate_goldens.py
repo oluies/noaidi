@@ -1376,6 +1376,50 @@ def phase_shift_optimised():
     return n
 
 
+def staged_build():
+    """A line and a ramp-limited unit that both enter service in the second investment period.
+
+    Two row families depend on which assets exist, and both change at a period boundary:
+
+      - Kirchhoff. `define_kirchhoff_voltage_constraints` builds the cycle matrix per period,
+        `n.cycle_matrix(investment_period=period)`. Line AC, built in 2040, closes the triangle
+        A-B-C in 2040 only. In 2030 the network is a radial path, and the 2040 cycle row there
+        would force zero flow along it. In 2040 the row binds: AC is rated 60, so the flow from
+        A divides by reactance and the triangle costs more than the radial path would. PyPSA
+        pays 11,400 without AC and 13,450 with it.
+      - Ramps. `define_ramp_limit_constraints` masks the row at the start of every period but
+        the first, `period_start_mask` with `boundary[0] = False`. `newC`, built in 2040 with a
+        `ramp_limit_up` of 0.2 (30 MW a snapshot), enters at 65 MW, not ramped up from the
+        zero it held in 2030, and then ramps 65 to 95 at its limit. Without the limit PyPSA pays
+        13,150.
+
+    Every series is determined: prices are pinned by `cheapA` interior and by the ramp or line
+    binding where they move.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(pd.MultiIndex.from_product([[2030, 2040], [0, 1, 2]],
+                                               names=["period", "timestep"]))
+    n.investment_periods = [2030, 2040]
+    n.investment_period_weightings["years"] = 10.0
+
+    for bus in ("A", "B", "C"):
+        n.add("Bus", bus, v_nom=110.0, carrier="AC")
+    for carrier in ("AC", "gas"):
+        n.add("Carrier", carrier)
+
+    n.add("Line", "AB", bus0="A", bus1="B", x=0.1, r=0.01, s_nom=200.0)
+    n.add("Line", "BC", bus0="B", bus1="C", x=0.1, r=0.01, s_nom=200.0)
+    n.add("Line", "AC", bus0="A", bus1="C", x=0.1, r=0.01, s_nom=60.0,
+          build_year=2040, lifetime=30.0)
+    n.add("Generator", "cheapA", bus="A", carrier="gas", p_nom=300.0, marginal_cost=10.0)
+    n.add("Generator", "dearC", bus="C", carrier="gas", p_nom=300.0, marginal_cost=80.0)
+    n.add("Generator", "newC", bus="C", carrier="gas", p_nom=150.0, marginal_cost=20.0,
+          build_year=2040, lifetime=30.0, ramp_limit_up=0.2)
+    n.add("Load", "dC", bus="C", p_set=[100.0, 160.0, 120.0, 100.0, 160.0, 120.0])
+    n.add("Load", "dB", bus="B", p_set=[50.0] * 6)
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2852,6 +2896,7 @@ NETWORKS = {
     "signed": signed,
     "bus-carrier-limits": bus_carrier_limits,
     "phase-shift-optimised": phase_shift_optimised,
+    "staged-build": staged_build,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,
@@ -2964,6 +3009,7 @@ MULTI_INVEST = frozenset({
     "store-per-period",
     "operational-limit-retired",
     "tx-cost-periods",
+    "staged-build",
 })
 
 

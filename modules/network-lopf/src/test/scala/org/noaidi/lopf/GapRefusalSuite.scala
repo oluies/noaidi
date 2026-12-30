@@ -305,29 +305,10 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     mutate("investment-periods", "snapshots.csv",
            setColumn(_, "period", (i, p) => if i == "3" then "2050" else p))
   }
-  // The whole-horizon row families. `Lopf` masks a partly-built asset's columns
-  // by pinning them to zero, which is enough for a bound and not enough for a
-  // row whose shape or right-hand side depends on which assets exist.
-  refuses("a line built partway through the horizon", "cycle basis") {
-    withFiles(
-      "investment-periods",
-      "buses.csv" ->
-        "name,v_nom,control,generator,sub_network\nb,110.0,Slack,new,0\nb2,110.0,PQ,,0\n",
-      "lines.csv" ->
-        ("name,bus0,bus1,x,r,s_nom,build_year,lifetime\n" +
-          "l0,b,b2,0.1,0.01,100.0,0,inf\n" +
-          "l1,b,b2,0.2,0.02,100.0,2040,30.0\n"),
-    )
-  }
-  refuses("a ramp-limited unit built partway through the horizon", "ramp-limited") {
-    withFiles(
-      "investment-periods",
-      "generators.csv" ->
-        ("name,bus,control,p_nom,marginal_cost,build_year,lifetime,ramp_limit_up\n" +
-          "new,b,Slack,200.0,5.0,2040,30.0,0.5\n" +
-          "old,b,PQ,200.0,80.0,0,inf,1.0\n"),
-    )
-  }
+  // A line and a ramp-limited unit built partway through the horizon were refused here,
+  // while the Kirchhoff basis and the ramp rows were built once over the whole horizon. Both
+  // follow PyPSA's per-period rule now, against the `staged-build` golden; two cases deleted
+  // in the change that built them.
   // A partly-built storage unit or store is *not* here. Three cases were, on the
   // grounds that pinning its columns to zero left the energy-balance rows saying
   // something PyPSA does not say -- which was true, and the answer was to emit

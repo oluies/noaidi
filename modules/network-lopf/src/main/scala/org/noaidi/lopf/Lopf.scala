@@ -676,7 +676,28 @@ object Lopf:
     // variable. Bus balance alone leaves the pattern around a cycle
     // underdetermined, and where a rating binds it lets the model route around
     // the limit and undercut the true cost.
-    val cycles = Cycles.basis(network)
+    //
+    // One basis per investment period where the branches differ between periods, as PyPSA's
+    // `define_kirchhoff_voltage_constraints` builds `n.cycle_matrix(investment_period=period)`
+    // for each: a line built in 2040 closes a cycle in 2040 and in no earlier period, where
+    // the same row would force flow along a path that is really radial. Everywhere else one
+    // basis over the whole horizon, which is the same rows built once.
+    val passiveTables = tablesWith(Role.PassiveBranch)
+    val staged = network.isMultiPeriod && passiveTables.exists { table =>
+      table.ids.exists(id => network.investmentPeriods.exists(p => !Periods.activeIn(table, id, p)))
+    }
+    val basisOf: Map[String, IndexedSeq[Cycle]] =
+      if !staged then Map.empty
+      else
+        network.investmentPeriods.map { period =>
+          period -> Cycles.basis(network,
+            (component, id) => Periods.activeIn(network.require(component), id, period))
+        }.toMap
+    val wholeBasis = if staged then IndexedSeq.empty else Cycles.basis(network)
+    def cyclesAt(t: Int): IndexedSeq[Cycle] =
+      if staged then network.periodOf(t).flatMap(basisOf.get).getOrElse(IndexedSeq.empty)
+      else wholeBasis
+    val cycles = if staged then basisOf.values.flatten.toIndexedSeq.distinct else wholeBasis
 
     // Impedance is static, so it is computed once per branch rather than once per
     // branch per snapshot. Each lookup walks a table and reads two columns, and a
@@ -746,7 +767,7 @@ object Lopf:
       component == "Transformer" && optimisedShift.contains(id)
 
     snapshots.foreach { t =>
-      cycles.foreach { cycle =>
+      cyclesAt(t).foreach { cycle =>
         val flows = cycle.terms.map { (component, id, orientation) =>
           (columns((component, id, t)), orientation * impedances((component, id)))
         }
@@ -1382,6 +1403,7 @@ object Lopf:
           else None,
         builder,
         (id, t, side, row) => rampRows((component, id, t, side)) = row,
+        t => t > snapshots.head && network.periodOf(t) != network.periodOf(t - 1),
       )
     }
 

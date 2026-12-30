@@ -209,6 +209,13 @@ object Ramps:
         * at the first snapshot.
         */
       record: (String, Int, Side, Int) => Unit,
+      /** Whether snapshot `t` opens an investment period. PyPSA masks every ramp row there but
+        * the horizon's first -- `window.period_start_mask()` with `boundary[0] = False` -- so a
+        * unit enters each later period at any output, and one built in that period is not
+        * ramped up from the zero it was pinned to before. Activity changes only at a period's
+        * start, so this is also all of PyPSA's `mask=active` that a row can see.
+        */
+      periodStart: Int => Boolean = _ => false,
   ): Unit =
     if !present(table) then return
 
@@ -268,7 +275,7 @@ object Ramps:
                   Seq((here, 1.0)) ++ cap.map(c => (c, limit.down)),
                   pInit - limit.down * pNom,
                 )
-          else
+          else if !periodStart(t) then
             val previous = column(id, t - 1)
             if limit.hasUp then
               record(id, t, Side.Up, builder.rowCount)

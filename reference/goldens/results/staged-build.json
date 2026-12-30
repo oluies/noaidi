@@ -1,0 +1,2394 @@
+{
+ "bodf": {
+  "0": {
+   "bodf": [
+    [
+     -1.0,
+     -1.0000000000000004,
+     1.0000000000000004
+    ],
+    [
+     -1.0000000000000007,
+     -1.0,
+     1.0000000000000004
+    ],
+    [
+     1.0000000000000004,
+     1.0000000000000004,
+     -1.0
+    ]
+   ],
+   "branches": [
+    [
+     "Line",
+     "AB"
+    ],
+    [
+     "Line",
+     "BC"
+    ],
+    [
+     "Line",
+     "AC"
+    ]
+   ]
+  }
+ },
+ "determinacy": {
+  "nominal_opt": {
+   "Generator": {
+    "determined": true
+   },
+   "Line": {
+    "determined": true
+   }
+  },
+  "probe": {
+   "presolve": "off",
+   "run_crossover": "off",
+   "solver": "ipm"
+  },
+  "series": {
+   "bus_marginal_price": {
+    "determined": true
+   },
+   "generator_p": {
+    "determined": true
+   },
+   "line_p0": {
+    "determined": true
+   }
+  },
+  "statistics": {
+   "capacity_factor|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "curtailment|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "energy_balance|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "expanded_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "expanded_capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "fom|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "installed_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "installed_capex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "market_value|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "opex|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "optimal_capacity|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "overnight_cost|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "prices|bus": {
+    "error": "ValueError: Grouping prices by 'bus' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+   },
+   "prices|country": {
+    "error": "ValueError: Grouping prices by 'country' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+   },
+   "revenue|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "supply|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "system_cost|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "transmission|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   },
+   "withdrawal|country": {
+    "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+   }
+  }
+ },
+ "lpf": {
+  "bus_v_ang": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     0.0,
+     -0.0005509641873278238,
+     -0.0006887052341597796
+    ],
+    [
+     0.0,
+     -0.0007162534435261709,
+     -0.001019283746556474
+    ],
+    [
+     0.0,
+     -0.0006060606060606061,
+     -0.0007988980716253444
+    ],
+    [
+     0.0,
+     -0.0005509641873278238,
+     -0.0006887052341597796
+    ],
+    [
+     0.0,
+     -0.0007162534435261709,
+     -0.001019283746556474
+    ],
+    [
+     0.0,
+     -0.0006060606060606061,
+     -0.0007988980716253444
+    ]
+   ]
+  },
+  "generator_p": {
+   "columns": [
+    "cheapA",
+    "dearC",
+    "newC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     150.0,
+     0.0,
+     0.0
+    ],
+    [
+     210.0,
+     0.0,
+     0.0
+    ],
+    [
+     170.0,
+     0.0,
+     0.0
+    ],
+    [
+     150.0,
+     0.0,
+     0.0
+    ],
+    [
+     210.0,
+     0.0,
+     0.0
+    ],
+    [
+     170.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "line_p0": {
+   "columns": [
+    "AB",
+    "BC",
+    "AC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     66.66666666666667,
+     16.666666666666654,
+     83.33333333333333
+    ],
+    [
+     86.66666666666669,
+     36.666666666666664,
+     123.33333333333334
+    ],
+    [
+     73.33333333333333,
+     23.33333333333334,
+     96.66666666666667
+    ],
+    [
+     66.66666666666667,
+     16.666666666666654,
+     83.33333333333333
+    ],
+    [
+     86.66666666666669,
+     36.666666666666664,
+     123.33333333333334
+    ],
+    [
+     73.33333333333333,
+     23.33333333333334,
+     96.66666666666667
+    ]
+   ]
+  },
+  "link_p0": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "link_p0_note": "NaN by construction: lpf does not determine link flow without p_set",
+  "transformer_p0": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  }
+ },
+ "optimize": {
+  "bus_marginal_price": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     10.0,
+     10.0,
+     10.0
+    ],
+    [
+     10.0,
+     80.0,
+     80.0
+    ],
+    [
+     10.0,
+     10.0,
+     10.0
+    ],
+    [
+     10.0,
+     10.0,
+     10.0
+    ],
+    [
+     10.0,
+     20.0,
+     30.0
+    ],
+    [
+     10.0,
+     15.0,
+     20.0
+    ]
+   ]
+  },
+  "condition": "optimal",
+  "generator_p": {
+   "columns": [
+    "cheapA",
+    "dearC",
+    "newC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     150.0,
+     -0.0,
+     0.0
+    ],
+    [
+     200.0,
+     10.0,
+     0.0
+    ],
+    [
+     170.0,
+     -0.0,
+     0.0
+    ],
+    [
+     85.0,
+     -0.0,
+     65.0
+    ],
+    [
+     115.0,
+     -0.0,
+     95.0
+    ],
+    [
+     115.0,
+     -0.0,
+     55.0
+    ]
+   ]
+  },
+  "generator_status": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "global_constraint_mu": {},
+  "line_p0": {
+   "columns": [
+    "AB",
+    "BC",
+    "AC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     150.0,
+     100.0,
+     0.0
+    ],
+    [
+     200.0,
+     150.0,
+     0.0
+    ],
+    [
+     170.0,
+     120.0,
+     0.0
+    ],
+    [
+     45.0,
+     -5.0,
+     40.0
+    ],
+    [
+     55.0,
+     4.999999999999999,
+     60.0
+    ],
+    [
+     55.0,
+     5.0,
+     60.0
+    ]
+   ]
+  },
+  "link_p0": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "multi_investment_periods": true,
+  "nominal_opt": {
+   "Generator": {
+    "cheapA": 300.0,
+    "dearC": 300.0,
+    "newC": 150.0
+   },
+   "Line": {
+    "AB": 200.0,
+    "AC": 60.0,
+    "BC": 200.0
+   }
+  },
+  "objective": 13450.0,
+  "objective_constant": 0.0,
+  "status": "ok",
+  "storage_p": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_p_dispatch": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_p_store": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_spill": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "storage_state_of_charge": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "store_e": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "store_p": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  "total_system_cost": 13450.0,
+  "transformer_p0": {
+   "columns": [],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  }
+ },
+ "pf": {
+  "bus_p": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     150.0096431266502,
+     -50.0,
+     -100.0
+    ],
+    [
+     210.0198936503857,
+     -50.0,
+     -160.0
+    ],
+    [
+     170.0126189810744,
+     -50.0,
+     -120.0
+    ],
+    [
+     150.0096431266502,
+     -50.0,
+     -100.0
+    ],
+    [
+     210.0198936503857,
+     -50.0,
+     -160.0
+    ],
+    [
+     170.0126189810744,
+     -50.0,
+     -120.0
+    ]
+   ]
+  },
+  "bus_q": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     0.09643128646712285,
+     0.0,
+     0.0
+    ],
+    [
+     0.19893659037188627,
+     0.0,
+     0.0
+    ],
+    [
+     0.1261898451630259,
+     0.0,
+     0.0
+    ],
+    [
+     0.09643128646712285,
+     0.0,
+     0.0
+    ],
+    [
+     0.19893659037188627,
+     0.0,
+     0.0
+    ],
+    [
+     0.1261898451630259,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "bus_v_ang": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     0.0,
+     -0.0005509946847543817,
+     -0.0006887528715325798
+    ],
+    [
+     0.0,
+     -0.0007163051130708421,
+     -0.0010193883063423614
+    ],
+    [
+     0.0,
+     -0.0006060975378094763,
+     -0.0007989622153503457
+    ],
+    [
+     0.0,
+     -0.0005509946847543817,
+     -0.0006887528715325798
+    ],
+    [
+     0.0,
+     -0.0007163051130708421,
+     -0.0010193883063423614
+    ],
+    [
+     0.0,
+     -0.0006060975378094763,
+     -0.0007989622153503457
+    ]
+   ]
+  },
+  "bus_v_mag_pu": {
+   "columns": [
+    "A",
+    "B",
+    "C"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     1.0,
+     0.999944710404724,
+     0.9999309066938565
+    ],
+    [
+     1.0,
+     0.9999279780083894,
+     0.9998975837785374
+    ],
+    [
+     1.0,
+     0.9999391421732415,
+     0.9999198114494265
+    ],
+    [
+     1.0,
+     0.999944710404724,
+     0.9999309066938565
+    ],
+    [
+     1.0,
+     0.9999279780083894,
+     0.9998975837785374
+    ],
+    [
+     1.0,
+     0.9999391421732415,
+     0.9999198114494265
+    ]
+   ]
+  },
+  "converged": {
+   "columns": [
+    "0"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     1.0
+    ],
+    [
+     1.0
+    ],
+    [
+     1.0
+    ],
+    [
+     1.0
+    ],
+    [
+     1.0
+    ],
+    [
+     1.0
+    ]
+   ]
+  },
+  "generator_p": {
+   "columns": [
+    "cheapA",
+    "dearC",
+    "newC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ],
+    [
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     },
+     {
+      "$nan": true
+     }
+    ]
+   ]
+  },
+  "generator_q": {
+   "columns": [
+    "cheapA",
+    "dearC",
+    "newC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     0.09643128646712285,
+     0.0,
+     0.0
+    ],
+    [
+     0.19893659037188627,
+     0.0,
+     0.0
+    ],
+    [
+     0.1261898451630259,
+     0.0,
+     0.0
+    ],
+    [
+     0.09643128646712285,
+     0.0,
+     0.0
+    ],
+    [
+     0.19893659037188627,
+     0.0,
+     0.0
+    ],
+    [
+     0.1261898451630259,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "line_p0": {
+   "columns": [
+    "AB",
+    "BC",
+    "AC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     66.67080005624484,
+     16.66712650500604,
+     83.33884307040535
+    ],
+    [
+     86.67449406092055,
+     36.668285403029714,
+     123.34539958946516
+    ],
+    [
+     73.33855095774743,
+     23.33410587854686,
+     96.67406802332698
+    ],
+    [
+     66.67080005624484,
+     16.66712650500604,
+     83.33884307040535
+    ],
+    [
+     86.67449406092055,
+     36.668285403029714,
+     123.34539958946516
+    ],
+    [
+     73.33855095774743,
+     23.33410587854686,
+     96.67406802332698
+    ]
+   ]
+  },
+  "line_p1": {
+   "columns": [
+    "AB",
+    "BC",
+    "AC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     -66.66712650476707,
+     -16.66689689852033,
+     -83.3331030986692
+    ],
+    [
+     -86.66828540468583,
+     -36.66717403351492,
+     -123.33282595131244
+    ],
+    [
+     -73.33410587859221,
+     -23.33365583984064,
+     -96.66634415480816
+    ],
+    [
+     -66.66712650476707,
+     -16.66689689852033,
+     -83.3331030986692
+    ],
+    [
+     -86.66828540468583,
+     -36.66717403351492,
+     -123.33282595131244
+    ],
+    [
+     -73.33410587859221,
+     -23.33365583984064,
+     -96.66634415480816
+    ]
+   ]
+  },
+  "line_q0": {
+   "columns": [
+    "AB",
+    "BC",
+    "AC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     0.041327512910356745,
+     0.004592002009878893,
+     0.0551037735567661
+    ],
+    [
+     0.07825146915274672,
+     0.016164921981705486,
+     0.12068512121913955
+    ],
+    [
+     0.05216551940247882,
+     0.007714734241564403,
+     0.07402432576054707
+    ],
+    [
+     0.041327512910356745,
+     0.004592002009878893,
+     0.0551037735567661
+    ],
+    [
+     0.07825146915274672,
+     0.016164921981705486,
+     0.12068512121913955
+    ],
+    [
+     0.05216551940247882,
+     0.007714734241564403,
+     0.07402432576054707
+    ]
+   ]
+  },
+  "line_q1": {
+   "columns": [
+    "AB",
+    "BC",
+    "AC"
+   ],
+   "index": [
+    [
+     2030,
+     0
+    ],
+    [
+     2030,
+     1
+    ],
+    [
+     2030,
+     2
+    ],
+    [
+     2040,
+     0
+    ],
+    [
+     2040,
+     1
+    ],
+    [
+     2040,
+     2
+    ]
+   ],
+   "values": [
+    [
+     -0.004591998132645486,
+     -0.0022959371527940526,
+     0.0022959438047172103
+    ],
+    [
+     -0.016164906805564906,
+     -0.0050512268337860496,
+     0.0050512603079950385
+    ],
+    [
+     -0.007714727850217822,
+     -0.003214347179371372,
+     0.003214359427714651
+    ],
+    [
+     -0.004591998132645486,
+     -0.0022959371527940526,
+     0.0022959438047172103
+    ],
+    [
+     -0.016164906805564906,
+     -0.0050512268337860496,
+     0.0050512603079950385
+    ],
+    [
+     -0.007714727850217822,
+     -0.003214347179371372,
+     0.003214359427714651
+    ]
+   ]
+  }
+ },
+ "statistics": {
+  "capacity_factor|bus": {
+   "Generator|A|2030": 0.5777777666666666,
+   "Generator|A|2040": 0.35,
+   "Generator|C|2030": 0.0111111,
+   "Generator|C|2040": 0.15925926666666665,
+   "Line|A|2030": 0.86666665,
+   "Line|A|2040": 0.40384615384615385,
+   "Line|B|2030": 0.61666665,
+   "Line|B|2040": 0.025
+  },
+  "capacity_factor|bus_carrier": {
+   "Generator|AC|2030": 0.29444445,
+   "Generator|AC|2040": 0.23555556000000002,
+   "Line|AC|2030": 0.741666675,
+   "Line|AC|2040": 0.2391304347826087
+  },
+  "capacity_factor|carrier": {
+   "Generator|gas|2030": 0.29444445,
+   "Generator|gas|2040": 0.23555556000000002,
+   "Line|AC|2030": 0.741666675,
+   "Line|AC|2040": 0.2391304347826087
+  },
+  "capacity_factor|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "capacity_factor|location": {
+   "Generator||2030": 0.29444445,
+   "Generator||2040": 0.23555556000000002,
+   "Line||2030": 0.741666675,
+   "Line||2040": 0.2391304347826087
+  },
+  "capacity_factor|name": {
+   "Generator|cheapA|2030": 0.5777777666666666,
+   "Generator|cheapA|2040": 0.35,
+   "Generator|dearC|2030": 0.0111111,
+   "Generator|newC|2040": 0.4777778,
+   "Line|AB|2030": 0.86666665,
+   "Line|AB|2040": 0.25833335,
+   "Line|AC|2040": 0.8888888333333332,
+   "Line|BC|2030": 0.61666665,
+   "Line|BC|2040": 0.025
+  },
+  "capacity_factor|unit": {
+   "Generator||2030": 0.29444445,
+   "Generator||2040": 0.23555556000000002,
+   "Line||2030": 0.741666675,
+   "Line||2040": 0.2391304347826087
+  },
+  "capex|bus": {},
+  "capex|bus_carrier": {},
+  "capex|carrier": {},
+  "capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "capex|location": {},
+  "capex|name": {},
+  "capex|unit": {},
+  "curtailment|bus": {
+   "Generator|A|2030": 380.0,
+   "Generator|A|2040": 585.0,
+   "Generator|C|2030": 1340.0,
+   "Generator|C|2040": 1135.0
+  },
+  "curtailment|bus_carrier": {
+   "Generator|AC|2030": 1720.0,
+   "Generator|AC|2040": 1720.0
+  },
+  "curtailment|carrier": {
+   "Generator|gas|2030": 1720.0,
+   "Generator|gas|2040": 1720.0
+  },
+  "curtailment|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "curtailment|location": {
+   "Generator||2030": 1720.0,
+   "Generator||2040": 1720.0
+  },
+  "curtailment|name": {
+   "Generator|cheapA|2030": 380.0,
+   "Generator|cheapA|2040": 585.0,
+   "Generator|dearC|2030": 890.0,
+   "Generator|dearC|2040": 900.0,
+   "Generator|newC|2030": 450.0,
+   "Generator|newC|2040": 235.0
+  },
+  "curtailment|unit": {
+   "Generator||2030": 1720.0,
+   "Generator||2040": 1720.0
+  },
+  "energy_balance|bus": {
+   "Generator|A|2030": 520.0,
+   "Generator|A|2040": 315.0,
+   "Generator|C|2030": 10.0,
+   "Generator|C|2040": 215.0,
+   "Line|A|2030": -520.0,
+   "Line|A|2040": -315.0,
+   "Line|B|2030": 150.0,
+   "Line|B|2040": 150.0,
+   "Line|C|2030": 370.0,
+   "Line|C|2040": 165.0,
+   "Load|B|2030": -150.0,
+   "Load|B|2040": -150.0,
+   "Load|C|2030": -380.0,
+   "Load|C|2040": -380.0
+  },
+  "energy_balance|bus_carrier": {
+   "Generator|AC|2030": 530.0,
+   "Generator|AC|2040": 530.0,
+   "Load|AC|2030": -530.0,
+   "Load|AC|2040": -530.0
+  },
+  "energy_balance|carrier": {
+   "Generator|gas|2030": 530.0,
+   "Generator|gas|2040": 530.0,
+   "Load|-|2030": -530.0,
+   "Load|-|2040": -530.0
+  },
+  "energy_balance|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "energy_balance|location": {
+   "Generator||2030": 530.0,
+   "Generator||2040": 530.0,
+   "Load||2030": -530.0,
+   "Load||2040": -530.0
+  },
+  "energy_balance|name": {
+   "Generator|cheapA|2030": 520.0,
+   "Generator|cheapA|2040": 315.0,
+   "Generator|dearC|2030": 10.0,
+   "Generator|newC|2040": 215.0,
+   "Load|dB|2030": -150.0,
+   "Load|dB|2040": -150.0,
+   "Load|dC|2030": -380.0,
+   "Load|dC|2040": -380.0
+  },
+  "energy_balance|unit": {
+   "Generator||2030": 530.0,
+   "Generator||2040": 530.0,
+   "Load||2030": -530.0,
+   "Load||2040": -530.0
+  },
+  "expanded_capacity|bus": {
+   "Generator|A|2030": 0.0,
+   "Generator|A|2040": 0.0,
+   "Generator|C|2030": 0.0,
+   "Generator|C|2040": 0.0,
+   "Line|A|2030": 0.0,
+   "Line|A|2040": 0.0,
+   "Line|B|2030": 0.0,
+   "Line|B|2040": 0.0
+  },
+  "expanded_capacity|bus_carrier": {
+   "Generator|AC|2030": 0.0,
+   "Generator|AC|2040": 0.0,
+   "Line|AC|2030": 0.0,
+   "Line|AC|2040": 0.0
+  },
+  "expanded_capacity|carrier": {
+   "Generator|gas|2030": 0.0,
+   "Generator|gas|2040": 0.0,
+   "Line|AC|2030": 0.0,
+   "Line|AC|2040": 0.0
+  },
+  "expanded_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "expanded_capacity|location": {
+   "Generator||2030": 0.0,
+   "Generator||2040": 0.0,
+   "Line||2030": 0.0,
+   "Line||2040": 0.0
+  },
+  "expanded_capacity|name": {
+   "Generator|cheapA|2030": 0.0,
+   "Generator|cheapA|2040": 0.0,
+   "Generator|dearC|2030": 0.0,
+   "Generator|dearC|2040": 0.0,
+   "Generator|newC|2030": 0.0,
+   "Generator|newC|2040": 0.0,
+   "Line|AB|2030": 0.0,
+   "Line|AB|2040": 0.0,
+   "Line|AC|2030": 0.0,
+   "Line|AC|2040": 0.0,
+   "Line|BC|2030": 0.0,
+   "Line|BC|2040": 0.0
+  },
+  "expanded_capacity|unit": {
+   "Generator||2030": 0.0,
+   "Generator||2040": 0.0,
+   "Line||2030": 0.0,
+   "Line||2040": 0.0
+  },
+  "expanded_capex|bus": {},
+  "expanded_capex|bus_carrier": {},
+  "expanded_capex|carrier": {},
+  "expanded_capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "expanded_capex|location": {},
+  "expanded_capex|name": {},
+  "expanded_capex|unit": {},
+  "fom|bus": {},
+  "fom|bus_carrier": {},
+  "fom|carrier": {},
+  "fom|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "fom|location": {},
+  "fom|name": {},
+  "fom|unit": {},
+  "installed_capacity|bus": {
+   "Generator|A|2030": 300.0,
+   "Generator|A|2040": 300.0,
+   "Generator|C|2030": 300.0,
+   "Generator|C|2040": 450.0,
+   "Line|A|2030": 200.0,
+   "Line|A|2040": 260.0,
+   "Line|B|2030": 200.0,
+   "Line|B|2040": 200.0
+  },
+  "installed_capacity|bus_carrier": {
+   "Generator|AC|2030": 600.0,
+   "Generator|AC|2040": 750.0,
+   "Line|AC|2030": 400.0,
+   "Line|AC|2040": 460.0
+  },
+  "installed_capacity|carrier": {
+   "Generator|gas|2030": 600.0,
+   "Generator|gas|2040": 750.0,
+   "Line|AC|2030": 400.0,
+   "Line|AC|2040": 460.0
+  },
+  "installed_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "installed_capacity|location": {
+   "Generator||2030": 600.0,
+   "Generator||2040": 750.0,
+   "Line||2030": 400.0,
+   "Line||2040": 460.0
+  },
+  "installed_capacity|name": {
+   "Generator|cheapA|2030": 300.0,
+   "Generator|cheapA|2040": 300.0,
+   "Generator|dearC|2030": 300.0,
+   "Generator|dearC|2040": 300.0,
+   "Generator|newC|2040": 150.0,
+   "Line|AB|2030": 200.0,
+   "Line|AB|2040": 200.0,
+   "Line|AC|2040": 60.0,
+   "Line|BC|2030": 200.0,
+   "Line|BC|2040": 200.0
+  },
+  "installed_capacity|unit": {
+   "Generator||2030": 600.0,
+   "Generator||2040": 750.0,
+   "Line||2030": 400.0,
+   "Line||2040": 460.0
+  },
+  "installed_capex|bus": {},
+  "installed_capex|bus_carrier": {},
+  "installed_capex|carrier": {},
+  "installed_capex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "installed_capex|location": {},
+  "installed_capex|name": {},
+  "installed_capex|unit": {},
+  "market_value|bus": {
+   "Generator|A|2030": 10.000000173076927,
+   "Generator|A|2040": 10.0,
+   "Generator|C|2030": 80.000081000081,
+   "Generator|C|2040": 21.39534779556522,
+   "Line|A|2030": -10.000000173076927,
+   "Line|A|2040": -10.0,
+   "Line|B|2030": 13.513513905770646,
+   "Line|B|2040": 150.0,
+   "Load|B|2030": -33.3333334,
+   "Load|B|2040": -15.0,
+   "Load|C|2030": -39.47368317174518,
+   "Load|C|2040": -21.578946774238243
+  },
+  "market_value|bus_carrier": {
+   "Generator|AC|2030": 11.32075450338199,
+   "Generator|AC|2040": 14.622641214667146,
+   "Line|AC|2030": 15.73033691314228,
+   "Line|AC|2040": 8.181818181818182,
+   "Load|AC|2030": -37.73584836347455,
+   "Load|AC|2040": -19.71698074118904
+  },
+  "market_value|carrier": {
+   "Generator|gas|2030": 11.32075450338199,
+   "Generator|gas|2040": 14.622641214667146,
+   "Line|AC|2030": 15.73033691314228,
+   "Line|AC|2040": 8.181818181818182,
+   "Load|-|2030": -37.73584836347455,
+   "Load|-|2040": -19.71698074118904
+  },
+  "market_value|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "market_value|location": {
+   "Generator||2030": 11.32075450338199,
+   "Generator||2040": 14.622641214667146,
+   "Line||2030": 15.73033691314228,
+   "Line||2040": 8.181818181818182,
+   "Load||2030": -37.73584836347455,
+   "Load||2040": -19.71698074118904
+  },
+  "market_value|name": {
+   "Generator|cheapA|2030": 10.000000173076927,
+   "Generator|cheapA|2040": 10.0,
+   "Generator|dearC|2030": 80.000081000081,
+   "Generator|newC|2040": 21.39534779556522,
+   "Line|AB|2030": 26.923077460059183,
+   "Line|AB|2040": 5.322580301769013,
+   "Line|AC|2040": 11.250000703125044,
+   "Line|BC|2040": 5.0,
+   "Load|dB|2030": -33.3333334,
+   "Load|dB|2040": -15.0,
+   "Load|dC|2030": -39.47368317174518,
+   "Load|dC|2040": -21.578946774238243
+  },
+  "market_value|unit": {
+   "Generator||2030": 11.32075450338199,
+   "Generator||2040": 14.622641214667146,
+   "Line||2030": 15.73033691314228,
+   "Line||2040": 8.181818181818182,
+   "Load||2030": -37.73584836347455,
+   "Load||2040": -19.71698074118904
+  },
+  "opex|bus": {
+   "Generator|A|2030": 5200.0,
+   "Generator|A|2040": 3150.0,
+   "Generator|C|2030": 800.0,
+   "Generator|C|2040": 4300.0
+  },
+  "opex|bus_carrier": {
+   "Generator|AC|2030": 6000.0,
+   "Generator|AC|2040": 7450.0
+  },
+  "opex|carrier": {
+   "Generator|gas|2030": 6000.0,
+   "Generator|gas|2040": 7450.0
+  },
+  "opex|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "opex|location": {
+   "Generator||2030": 6000.0,
+   "Generator||2040": 7450.0
+  },
+  "opex|name": {
+   "Generator|cheapA|2030": 5200.0,
+   "Generator|cheapA|2040": 3150.0,
+   "Generator|dearC|2030": 800.0,
+   "Generator|newC|2040": 4300.0
+  },
+  "opex|unit": {
+   "Generator||2030": 6000.0,
+   "Generator||2040": 7450.0
+  },
+  "optimal_capacity|bus": {
+   "Generator|A|2030": 300.0,
+   "Generator|A|2040": 300.0,
+   "Generator|C|2030": 300.0,
+   "Generator|C|2040": 450.0,
+   "Line|A|2030": 200.0,
+   "Line|A|2040": 260.0,
+   "Line|B|2030": 200.0,
+   "Line|B|2040": 200.0
+  },
+  "optimal_capacity|bus_carrier": {
+   "Generator|AC|2030": 600.0,
+   "Generator|AC|2040": 750.0,
+   "Line|AC|2030": 400.0,
+   "Line|AC|2040": 460.0
+  },
+  "optimal_capacity|carrier": {
+   "Generator|gas|2030": 600.0,
+   "Generator|gas|2040": 750.0,
+   "Line|AC|2030": 400.0,
+   "Line|AC|2040": 460.0
+  },
+  "optimal_capacity|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "optimal_capacity|location": {
+   "Generator||2030": 600.0,
+   "Generator||2040": 750.0,
+   "Line||2030": 400.0,
+   "Line||2040": 460.0
+  },
+  "optimal_capacity|name": {
+   "Generator|cheapA|2030": 300.0,
+   "Generator|cheapA|2040": 300.0,
+   "Generator|dearC|2030": 300.0,
+   "Generator|dearC|2040": 300.0,
+   "Generator|newC|2040": 150.0,
+   "Line|AB|2030": 200.0,
+   "Line|AB|2040": 200.0,
+   "Line|AC|2040": 60.0,
+   "Line|BC|2030": 200.0,
+   "Line|BC|2040": 200.0
+  },
+  "optimal_capacity|unit": {
+   "Generator||2030": 600.0,
+   "Generator||2040": 750.0,
+   "Line||2030": 400.0,
+   "Line||2040": 460.0
+  },
+  "overnight_cost|bus": {},
+  "overnight_cost|bus_carrier": {},
+  "overnight_cost|carrier": {},
+  "overnight_cost|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "overnight_cost|location": {},
+  "overnight_cost|name": {},
+  "overnight_cost|unit": {},
+  "prices|bus": {
+   "error": "ValueError: Grouping prices by 'bus' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+  },
+  "prices|bus_carrier": {
+   "AC": 23.3443
+  },
+  "prices|carrier": {
+   "AC": 23.3443
+  },
+  "prices|country": {
+   "error": "ValueError: Grouping prices by 'country' is not supported. Use 'name', 'bus_carrier' or a static bus attribute."
+  },
+  "prices|location": {
+   "": 23.3443
+  },
+  "prices|name": {
+   "A": 10.0,
+   "B": 31.80147,
+   "C": 30.39216
+  },
+  "prices|unit": {
+   "": 23.3443
+  },
+  "revenue|bus": {
+   "Generator|A|2030": 5200.0,
+   "Generator|A|2040": 3150.0,
+   "Generator|C|2030": 800.0,
+   "Generator|C|2040": 4600.0,
+   "Line|A|2030": -5200.0,
+   "Line|A|2040": -3150.0,
+   "Line|B|2030": 5000.0,
+   "Line|B|2040": 2250.0,
+   "Line|C|2030": 14200.0,
+   "Line|C|2040": 3600.0,
+   "Load|B|2030": -5000.0,
+   "Load|B|2040": -2250.0,
+   "Load|C|2030": -15000.0,
+   "Load|C|2040": -8200.0
+  },
+  "revenue|bus_carrier": {
+   "Generator|AC|2030": 6000.0,
+   "Generator|AC|2040": 7750.0,
+   "Line|AC|2030": 14000.0,
+   "Line|AC|2040": 2700.0,
+   "Load|AC|2030": -20000.0,
+   "Load|AC|2040": -10450.0
+  },
+  "revenue|carrier": {
+   "Generator|gas|2030": 6000.0,
+   "Generator|gas|2040": 7750.0,
+   "Line|AC|2030": 14000.0,
+   "Line|AC|2040": 2700.0,
+   "Load|-|2030": -20000.0,
+   "Load|-|2040": -10450.0
+  },
+  "revenue|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "revenue|location": {
+   "Generator||2030": 6000.0,
+   "Generator||2040": 7750.0,
+   "Line||2030": 14000.0,
+   "Line||2040": 2700.0,
+   "Load||2030": -20000.0,
+   "Load||2040": -10450.0
+  },
+  "revenue|name": {
+   "Generator|cheapA|2030": 5200.0,
+   "Generator|cheapA|2040": 3150.0,
+   "Generator|dearC|2030": 800.0,
+   "Generator|newC|2040": 4600.0,
+   "Line|AB|2030": 14000.0,
+   "Line|AB|2040": 825.0,
+   "Line|AC|2040": 1800.0,
+   "Line|BC|2040": 75.0,
+   "Load|dB|2030": -5000.0,
+   "Load|dB|2040": -2250.0,
+   "Load|dC|2030": -15000.0,
+   "Load|dC|2040": -8200.0
+  },
+  "revenue|unit": {
+   "Generator||2030": 6000.0,
+   "Generator||2040": 7750.0,
+   "Line||2030": 14000.0,
+   "Line||2040": 2700.0,
+   "Load||2030": -20000.0,
+   "Load||2040": -10450.0
+  },
+  "supply|bus": {
+   "Generator|A|2030": 520.0,
+   "Generator|A|2040": 315.0,
+   "Generator|C|2030": 10.0,
+   "Generator|C|2040": 215.0,
+   "Line|B|2030": 520.0,
+   "Line|B|2040": 160.0,
+   "Line|C|2030": 370.0,
+   "Line|C|2040": 170.0
+  },
+  "supply|bus_carrier": {
+   "Generator|AC|2030": 530.0,
+   "Generator|AC|2040": 530.0,
+   "Line|AC|2030": 890.0,
+   "Line|AC|2040": 330.0
+  },
+  "supply|carrier": {
+   "Generator|gas|2030": 530.0,
+   "Generator|gas|2040": 530.0,
+   "Line|AC|2030": 890.0,
+   "Line|AC|2040": 330.0
+  },
+  "supply|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "supply|location": {
+   "Generator||2030": 530.0,
+   "Generator||2040": 530.0,
+   "Line||2030": 890.0,
+   "Line||2040": 330.0
+  },
+  "supply|name": {
+   "Generator|cheapA|2030": 520.0,
+   "Generator|cheapA|2040": 315.0,
+   "Generator|dearC|2030": 10.0,
+   "Generator|newC|2040": 215.0,
+   "Line|AB|2030": 520.0,
+   "Line|AB|2040": 155.0,
+   "Line|AC|2040": 160.0,
+   "Line|BC|2030": 370.0,
+   "Line|BC|2040": 15.0
+  },
+  "supply|unit": {
+   "Generator||2030": 530.0,
+   "Generator||2040": 530.0,
+   "Line||2030": 890.0,
+   "Line||2040": 330.0
+  },
+  "system_cost|bus": {
+   "Generator|A|2030": 5200.0,
+   "Generator|A|2040": 3150.0,
+   "Generator|C|2030": 800.0,
+   "Generator|C|2040": 4300.0
+  },
+  "system_cost|bus_carrier": {
+   "Generator|AC|2030": 6000.0,
+   "Generator|AC|2040": 7450.0
+  },
+  "system_cost|carrier": {
+   "Generator|gas|2030": 6000.0,
+   "Generator|gas|2040": 7450.0
+  },
+  "system_cost|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "system_cost|location": {
+   "Generator||2030": 6000.0,
+   "Generator||2040": 7450.0
+  },
+  "system_cost|name": {
+   "Generator|cheapA|2030": 5200.0,
+   "Generator|cheapA|2040": 3150.0,
+   "Generator|dearC|2030": 800.0,
+   "Generator|newC|2040": 4300.0
+  },
+  "system_cost|unit": {
+   "Generator||2030": 6000.0,
+   "Generator||2040": 7450.0
+  },
+  "transmission|bus": {
+   "Line|A|2030": 520.0,
+   "Line|A|2040": 315.0,
+   "Line|B|2030": 370.0,
+   "Line|B|2040": 5.0
+  },
+  "transmission|bus_carrier": {
+   "Line|AC|2030": 890.0,
+   "Line|AC|2040": 320.0
+  },
+  "transmission|carrier": {
+   "Line|AC|2030": 890.0,
+   "Line|AC|2040": 320.0
+  },
+  "transmission|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "transmission|location": {
+   "Line||2030": 890.0,
+   "Line||2040": 320.0
+  },
+  "transmission|name": {
+   "Line|AB|2030": 520.0,
+   "Line|AB|2040": 155.0,
+   "Line|AC|2040": 160.0,
+   "Line|BC|2030": 370.0,
+   "Line|BC|2040": 5.0
+  },
+  "transmission|unit": {
+   "Line||2030": 890.0,
+   "Line||2040": 320.0
+  },
+  "withdrawal|bus": {
+   "Line|A|2030": 520.0,
+   "Line|A|2040": 315.0,
+   "Line|B|2030": 370.0,
+   "Line|B|2040": 10.0,
+   "Line|C|2040": 5.0,
+   "Load|B|2030": 150.0,
+   "Load|B|2040": 150.0,
+   "Load|C|2030": 380.0,
+   "Load|C|2040": 380.0
+  },
+  "withdrawal|bus_carrier": {
+   "Line|AC|2030": 890.0,
+   "Line|AC|2040": 330.0,
+   "Load|AC|2030": 530.0,
+   "Load|AC|2040": 530.0
+  },
+  "withdrawal|carrier": {
+   "Line|AC|2030": 890.0,
+   "Line|AC|2040": 330.0,
+   "Load|-|2030": 530.0,
+   "Load|-|2040": 530.0
+  },
+  "withdrawal|country": {
+   "error": "AttributeError: 'DataFrame' object has no attribute 'country'"
+  },
+  "withdrawal|location": {
+   "Line||2030": 890.0,
+   "Line||2040": 330.0,
+   "Load||2030": 530.0,
+   "Load||2040": 530.0
+  },
+  "withdrawal|name": {
+   "Line|AB|2030": 520.0,
+   "Line|AB|2040": 155.0,
+   "Line|AC|2040": 160.0,
+   "Line|BC|2030": 370.0,
+   "Line|BC|2040": 15.0,
+   "Load|dB|2030": 150.0,
+   "Load|dB|2040": 150.0,
+   "Load|dC|2030": 380.0,
+   "Load|dC|2040": 380.0
+  },
+  "withdrawal|unit": {
+   "Line||2030": 890.0,
+   "Line||2040": 330.0,
+   "Load||2030": 530.0,
+   "Load||2040": 530.0
+  }
+ }
+}

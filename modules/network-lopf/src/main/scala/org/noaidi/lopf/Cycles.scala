@@ -27,8 +27,10 @@ object Cycles:
     * consequence of impedance, so it imposes no voltage constraint — which is
     * also why it does not merge sub-networks.
     */
-  def basis(network: Network): IndexedSeq[Cycle] =
-    val edges = passiveEdges(network)
+  def basis(network: Network, include: (String, String) => Boolean = (_, _) => true): IndexedSeq[Cycle] =
+    // `include` narrows the graph to the branches that exist, for a basis per investment
+    // period: PyPSA's `n.cycle_matrix(investment_period=period)`. See `Lopf`'s Kirchhoff rows.
+    val edges = passiveEdges(network).filter(e => include(e.component, e.id))
     if edges.isEmpty then return IndexedSeq.empty
 
     val adjacency = mutable.Map.empty[String, mutable.ArrayBuffer[Edge]]

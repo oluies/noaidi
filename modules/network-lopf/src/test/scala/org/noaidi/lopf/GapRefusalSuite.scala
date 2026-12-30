@@ -100,10 +100,11 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
   refuses("a maintainable link", "maintainable") {
     mutate("ac-dc-meshed", "links.csv", setColumn(_, "maintainable", "True"))
   }
-  // `min < max` is the range, exactly as `define_phase_shift_variables` tests it.
-  refuses("an optimisable phase shift range", "phase_shift_min") {
-    mutate("transformer-taps", "transformers.csv", setColumn(_, "phase_shift_min", "-15.0"))
-  }
+  // `min < max` is the range, exactly as `define_phase_shift_variables` tests it. A bounded
+  // one is built now (`PhaseShift`, against the `phase-shift-optimised` golden); one case
+  // deleted in the change that built it. What stays refused is what PyPSA's strict
+  // `check_phase_shift_bounds` raises on.
+  //
   // An unbounded range, which the first version of this refusal let through.
   // It read both bounds via `Branches.optional`, whose "non-finite means absent"
   // rule maps `inf` to 0.0 -- so `0.0 < 0.0` was false, the network passed, and
@@ -113,23 +114,15 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     mutate("transformer-taps", "transformers.csv", setColumn(_, "phase_shift_max", "inf"))
   }
 
-  test("an inverted phase shift range is not refused") {
-    assume(available, "goldens missing")
-    // The other half of `min < max`, and a case where refusing would turn an
-    // agreement into an error. `check_phase_shift_bounds` reports `min > max` as
-    // a likely mistake and PyPSA then holds the shift fixed at `phase_shift`,
-    // which is exactly what this model does with it -- so the two agree on the
-    // answer and there is nothing to refuse.
-    //
-    // NaN is the same case arithmetically: every comparison against it is false,
-    // in Scala as in pandas, so a half-written pair creates no variable there and
-    // refuses here only if it would.
-    val n = mutate(
-      "transformer-taps",
-      "transformers.csv",
-      before => setColumn(setColumn(before, "phase_shift_min", "5.0"), "phase_shift_max", "-5.0"),
-    )
-    Lopf.build(n): Unit
+  // An inverted pair. `check_phase_shift_bounds` says the shift is then held at `phase_shift`,
+  // and this model used to do exactly that -- but `optimize` runs the check strict, so PyPSA
+  // raises before solving and there is no answer to agree with.
+  //
+  // NaN is not this case: every comparison against it is false, in Scala as in pandas, so a
+  // half-written pair is neither a range nor inverted, and the shift stays the constant.
+  refuses("an inverted phase shift range", "above phase_shift_max") {
+    mutate("transformer-taps", "transformers.csv",
+           before => setColumn(setColumn(before, "phase_shift_min", "5.0"), "phase_shift_max", "-5.0"))
   }
 
   // Capacity expansion: the two forms of capital cost this model does not price.

@@ -1,0 +1,3 @@
+name,bus,control,p_nom,carrier,marginal_cost
+cheap,A,Slack,1000.0,gas,10.0
+dear,C,PQ,1000.0,gas,0.0

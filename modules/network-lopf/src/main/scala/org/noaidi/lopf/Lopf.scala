@@ -161,7 +161,9 @@ object Lopf:
     // is inert: a pair of columns left at 0.0 is not a range. The other 1.3.0
     // refusal, piecewise costs, is in `CsvReader` -- that one is a file rather
     // than a value, and the reader is what meets it.
-    Cycles.rejectOptimisableShift(network, m => throw new UnsupportedNetwork(m))
+    // A transformer whose tap angle is a decision: `phase_shift_min < phase_shift_max`. One
+    // column per snapshot, declared below; see [[PhaseShift]].
+    val optimisedShift = PhaseShift.optimised(network, m => throw new UnsupportedNetwork(m))
 
     val snapshots = network.snapshots.indices
     if snapshots.isEmpty then throw new UnsupportedNetwork("network has no snapshots")
@@ -432,6 +434,12 @@ object Lopf:
           declare(Stores.Power, id, t, pLo, pHi,
                   store.valueAt("marginal_cost", id, t) * weight): Unit
         }
+      }
+
+      // The tap angle of each optimised phase shifter, in degrees and at no cost, bounded by
+      // `phase_shift_min` and `phase_shift_max` as `define_phase_shift_variables` bounds it.
+      optimisedShift.foreach { case (id, (lo, hi)) =>
+        declare(PhaseShift.Variable, id, t, lo, hi, 0.0): Unit
       }
     }
 
@@ -732,15 +740,25 @@ object Lopf:
         .get((component, id))
         .fold(0.0)(table => math.toRadians(Branches.optionalAt(table, "phase_shift", id, t)))
 
+    // An optimised shifter's angle is a column rather than a constant: the same coefficient,
+    // `orientation · deg2rad`, on the left instead of its value on the right ([[PhaseShift]]).
+    def optimised(component: String, id: String): Boolean =
+      component == "Transformer" && optimisedShift.contains(id)
+
     snapshots.foreach { t =>
       cycles.foreach { cycle =>
-        val terms = cycle.terms.map { (component, id, orientation) =>
+        val flows = cycle.terms.map { (component, id, orientation) =>
           (columns((component, id, t)), orientation * impedances((component, id)))
         }
-        val shift = cycle.terms.map { (component, id, orientation) =>
-          orientation * shiftOf(component, id, t)
+        val angles = cycle.terms.collect {
+          case (component, id, orientation) if optimised(component, id) =>
+            (columns((PhaseShift.Variable, id, t)), orientation * math.toRadians(1.0))
+        }
+        val shift = cycle.terms.collect {
+          case (component, id, orientation) if !optimised(component, id) =>
+            orientation * shiftOf(component, id, t)
         }.sum
-        builder.equalityConstraint(terms, -shift)
+        builder.equalityConstraint(flows ++ angles, -shift)
       }
     }
 
@@ -1285,7 +1303,7 @@ object Lopf:
     // constraint after them took standard-form indices that differ from their original rows,
     // and `Sclopf.build` refused the model as misindexed (review job 3431).
     AngleLimit.constrain(network, snapshots, (component, id, t) => columns((component, id, t)),
-                         builder)
+                         builder, optimisedShift.contains)
 
     // Last of the families, and that ordering is now load-bearing rather than incidental.
     // `Stability` emits only inequalities, and the global-constraint block above emits an
@@ -1586,6 +1604,14 @@ final case class LopfResult(
       storage(Storage.Dispatch, entity, snapshot) - storage(Storage.Store, entity, snapshot)
     else if component == "Store" then storage(Stores.Power, entity, snapshot)
     else solution.primal(model.map.column(component, entity, snapshot))
+
+  /** An optimised phase shifter's tap angle in degrees, the value of PyPSA's
+    * `Transformer-phase_shift` variable. Only a transformer with `phase_shift_min <
+    * phase_shift_max` has one; for any other this throws, since its shift is the given
+    * `phase_shift` rather than a result.
+    */
+  def phaseShift(transformer: String, snapshot: Int): Double =
+    solution.primal(model.map.column(PhaseShift.Variable, transformer, snapshot))
 
   /** A store's energy level at the '''end''' of a snapshot.
     *

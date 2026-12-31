@@ -1,0 +1,5 @@
+name,bus,control,p_nom,carrier,marginal_cost,maintainable,maintenance_duration
+cheapA,A,Slack,150.0,gas,10.0,True,2.0
+midB,B,Slack,80.0,gas,0.0,False,0.0
+peakB,B,PQ,200.0,gas,90.0,False,0.0
+peakA,A,PQ,100.0,gas,95.0,False,0.0

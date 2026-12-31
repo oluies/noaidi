@@ -1,0 +1,2 @@
+name,bus0,bus1,carrier,efficiency,p_nom,maintainable,maintenance_duration,maintenance_pu
+AB,A,B,DC,0.98,100.0,True,1.0,0.5

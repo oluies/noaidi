@@ -54,26 +54,21 @@ object Commitment:
     rejectCommittable(network, refuse)
     rejectMaintainable(network, refuse)
 
-  /** Refuse any maintainable entity.
+  /** Refuse the maintainable entities this model does not schedule.
     *
-    * PyPSA 1.3.0 added maintenance scheduling, and it is the same shape as
-    * commitment one attribute over. `maintainable` turns an entity's
-    * availability into a binary schedule: `maintenance_events` outages of
-    * `maintenance_duration` snapshots each, over which output is capped at
-    * `maintenance_pu` rather than `p_max_pu`. Placing those outages is an integer
-    * decision, so it is a mixed-integer model for the same reason a commitment
-    * is, and [[Lopf]] builds a linear one.
+    * PyPSA 1.3.0 added maintenance scheduling: `maintenance_events` outages of
+    * `maintenance_duration` hours each, placed by a binary start and taking `maintenance_pu`
+    * of the capacity while they last. [[Lopf]] schedules it now on a fixed-capacity generator
+    * or link, with [[Maintenance]]'s rows and Prima's branch-and-bound, as [[UnitCommitment]]
+    * does for its generators. Two cases are still a different formulation and are refused:
     *
-    * Ignoring the flag errs in the '''cheap''' direction, which is the one this
-    * port refuses on sight rather than reasons about: a unit that must stand down
-    * for some window is instead available at every snapshot, so the answer comes
-    * out below the truth and reports `Optimal`. [[UnitCommitment]] models it on a
-    * fixed-capacity generator ([[Maintenance]], #179), so as with the committable
-    * case there is a second path to name.
+    *   - an extendable maintainable asset, which PyPSA linearises with a
+    *     `maintenance_capacity` variable bounded by McCormick rows against `p_nom` itself;
+    *   - a multi-period network, where a window that would cross an inactive snapshot is
+    *     masked out of the starts and this model's windows are not.
     *
-    * Swept over every table declaring the attribute, as the committable check is
-    * and for the same reason: PyPSA puts `maintainable` on Generator, Link and
-    * Process.
+    * Swept over every table declaring the attribute, since PyPSA puts `maintainable` on
+    * Generator, Link and Process; a Process is refused whole elsewhere.
     */
   private def rejectMaintainable(network: Network, refuse: String => Nothing): Unit =
     network.tables.values.foreach { table =>
@@ -81,13 +76,17 @@ object Commitment:
       then
         table.ids.foreach { id =>
           if table.bool("maintainable", id) then
-            refuse(
-              s"${table.spec.name} '$id' is maintainable, so PyPSA schedules maintenance_events " +
-                "outages of maintenance_duration snapshots against it, capped at maintenance_pu; " +
-                "placing them is an integer decision and this builds a linear model, which would " +
-                "leave the entity available at every snapshot and answer below the truth; " +
-                "UnitCommitment schedules it on a generator"
-            )
+            if Expansion.isExtendable(table, id) then
+              refuse(
+                s"${table.spec.name} '$id' is maintainable and extendable; PyPSA scales its " +
+                  "outage by the capacity variable through a McCormick linearisation, which this " +
+                  "model does not build -- maintenance is scheduled on a fixed capacity only"
+              )
+            if network.isMultiPeriod then
+              refuse(
+                s"${table.spec.name} '$id' is maintainable on a multi-period network; PyPSA masks " +
+                  "maintenance windows by activity across periods, which this model does not"
+              )
         }
     }
 

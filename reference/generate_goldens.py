@@ -1457,6 +1457,42 @@ def modular_capacity():
     return n
 
 
+def lopf_maintenance():
+    """Maintenance outages scheduled by the LOPF, on a fixed generator and a fixed link.
+
+    `maintainable = True` on a non-committable, non-extendable asset: PyPSA places
+    `maintenance_events` outages of `maintenance_duration` hours by a binary start, and the
+    outage takes `maintenance_pu` of the capacity off both of the asset's limits
+    (`define_operational_constraints_for_non_extendables`). The problem is mixed-integer, so
+    every bus price is 0.
+
+    `cheapA` (150 MW at 10) must be out for two hours and the link A-B (100 MW) for one at half
+    capacity. PyPSA takes `cheapA` out at snapshots 2 and 3, where B's own `midB` is cheapest
+    and A is served by its backup, and the link at 2, where it carries nothing anyway: 21,079.61,
+    against 10,266.86 with no maintenance. `peakA` is there so that A has a supply during
+    `cheapA`'s outage at all.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(6))
+
+    for bus in ("A", "B"):
+        n.add("Bus", bus, carrier="AC")
+    for carrier in ("AC", "gas", "DC"):
+        n.add("Carrier", carrier)
+
+    n.add("Link", "AB", bus0="A", bus1="B", p_nom=100.0, efficiency=0.98, carrier="DC",
+          maintainable=True, maintenance_duration=1.0, maintenance_pu=0.5)
+    n.add("Generator", "cheapA", bus="A", carrier="gas", p_nom=150.0, marginal_cost=10.0,
+          maintainable=True, maintenance_duration=2.0)
+    n.add("Generator", "midB", bus="B", carrier="gas", p_nom=80.0,
+          marginal_cost=[40.0, 45.0, 35.0, 50.0, 42.0, 38.0])
+    n.add("Generator", "peakB", bus="B", carrier="gas", p_nom=200.0, marginal_cost=90.0)
+    n.add("Generator", "peakA", bus="A", carrier="gas", p_nom=100.0, marginal_cost=95.0)
+    n.add("Load", "dA", bus="A", p_set=[20.0, 30.0, 25.0, 20.0, 35.0, 30.0])
+    n.add("Load", "dB", bus="B", p_set=[80.0, 150.0, 60.0, 120.0, 100.0, 70.0])
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2935,6 +2971,7 @@ NETWORKS = {
     "phase-shift-optimised": phase_shift_optimised,
     "staged-build": staged_build,
     "modular-capacity": modular_capacity,
+    "lopf-maintenance": lopf_maintenance,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,
@@ -3596,6 +3633,12 @@ def capture_network(name: str, build) -> dict:
                     results["statistics"][f"{metric}|{groupby}"] = {
                         "error": f"{type(exc).__name__}: {exc}"
                     }
+        # Maintenance status per maintained asset, only where there is one.
+        for component, key in (("Generator", "generator_maintenance"), ("Link", "link_maintenance")):
+            name_ = f"{component}-maintenance"
+            if m.model is not None and name_ in m.model.variables:
+                status = m.model.variables[name_].solution.transpose("snapshot", "name").to_pandas()
+                results["optimize"][key] = frame_to_json(status)
         # Only where a shift was optimised, so that every other golden's results are unchanged.
         shift = optimised_phase_shift(m)
         if shift is not None:

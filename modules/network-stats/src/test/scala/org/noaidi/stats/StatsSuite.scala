@@ -485,18 +485,22 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
 
   /** Whether a network's problem is mixed-integer, so that PyPSA's prices are not duals at all.
     *
-    * A modular capacity makes it so (`modular-capacity`). Branch-and-bound has no duals, and
+    * A modular capacity or a maintainable asset makes it so. Branch-and-bound has no duals, and
     * linopy records every bus price as 0 rather than leaving it out, so there is nothing to
     * compare and the "compared at least one grouping" guard below would fail on zeros.
     */
   private def mixedInteger(name: String): Boolean =
     val n = network(name)
-    org.noaidi.lopf.Expansion.nominalAttribute.keys.exists { component =>
+    val modular = org.noaidi.lopf.Expansion.nominalAttribute.keys.exists { component =>
       n.table(component).exists { table =>
         org.noaidi.lopf.Expansion.extendables(table)
           .exists(id => org.noaidi.lopf.Expansion.moduleSize(table, id).isDefined)
       }
     }
+    // And maintenance, whose starts are binary (`lopf-maintenance`).
+    val maintained = Seq("Generator", "Link").flatMap(n.table)
+      .exists(t => org.noaidi.lopf.Maintenance.units(t).nonEmpty)
+    modular || maintained
 
   /** Metrics whose group can be a near-total cancellation of much larger terms.
     *
@@ -912,7 +916,7 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
       List("ac-dc-co2", "ac-dc-dispatch", "ramp-limits", "scigrid-de", "storage-cyclic-co2",
            "storage-hvdc"))
     // And the other reason to skip it: a mixed-integer network, whose prices are zeros.
-    assertEquals(networks.filter(mixedInteger), List("modular-capacity"))
+    assertEquals(networks.filter(mixedInteger), List("lopf-maintenance", "modular-capacity"))
   }
 
   test("a link with four ports contributes at all of them, and two of them transmit") {
@@ -1186,7 +1190,7 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
 
     // And the NaNs, which this case would otherwise drop in silence: every comparison above
     // tests a magnitude, and `NaN <= groupFloor(metric)` is false, so a NaN group is in neither the
-    // hidden set nor the kept one. There are 1,345 of them across 38 of the 49 networks and
+    // hidden set nor the kept one. There are 1,353 of them across 39 of the 50 networks and
     // every single one is `capacity_factor` for a `Load` -- upstream dividing by an
     // `optimal_capacity` a load has no `p_nom` for. The comparison asserts them directly; the
     // census is here so that a NaN appearing in some OTHER metric is a failure rather than a
@@ -1214,16 +1218,17 @@ class StatsSuite extends munit.FunSuite, CsvFixtures:
         // NaN, each branch at C, the bus it only ever delivers to. `modular-capacity` added six
         // (its one load) and, its prices being a mixed-integer solve's zeros, a 0 / 0 market
         // value for every asset that ran: six store, six load, nine generator and six line.
-        "capacity_factor/Load/nan" -> 1345,
+        // `lopf-maintenance` likewise: eight load (two loads), ten generator and six link.
+        "capacity_factor/Load/nan" -> 1353,
         "market_value/Line/nan"    -> 575,
         "market_value/Line/inf"    -> 1,
-        "market_value/Link/nan"    -> 72,
-        "market_value/Generator/nan" -> 341,
+        "market_value/Link/nan"    -> 78,
+        "market_value/Generator/nan" -> 351,
         "market_value/Generator/inf" -> 5,
         "market_value/Transformer/nan" -> 148,
         "market_value/StorageUnit/nan" -> 5,
         "market_value/Store/nan"   -> 6,
-        "market_value/Load/nan"    -> 22,
+        "market_value/Load/nan"    -> 30,
       ))
   }
 

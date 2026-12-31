@@ -34,11 +34,21 @@ import org.noaidi.network.*
   * (`define_operational_constraints_for_committables`). That decoupling is what lets a unit stay
   * committed through an outage at zero output, and so skip a start-up it would otherwise pay.
   *
-  * Only fixed capacity: `UnitCommitment` refuses an extendable unit, and PyPSA's extendable
-  * case is a different linearisation (`maintenance_capacity`). `Lopf` is an LP, and maintenance
-  * is an integer decision, so it stays refused there, in `Commitment`.
+  * Only fixed capacity: PyPSA's extendable case is a different linearisation
+  * (`maintenance_capacity`), refused in both models. `UnitCommitment` builds it for its
+  * generators; `Lopf` for fixed-capacity generators and links, as a mixed-integer problem
+  * solved by branch-and-bound, with [[statusKey]] and [[startKey]] naming its columns.
   */
 object Maintenance:
+
+  /** The suffix of a start column's component key, which marks it as an integer column. */
+  val StartSuffix: String = "-maintenance_start"
+
+  /** The variable-map key of a component's outage status, after PyPSA's `{c}-maintenance`. */
+  def statusKey(component: String): String = s"$component-maintenance"
+
+  /** The variable-map key of a component's outage start, after `{c}-maintenance_start`. */
+  def startKey(component: String): String = s"$component$StartSuffix"
 
   /** One maintainable unit's parameters. */
   final case class Outage(id: String, duration: Double, events: Int, fraction: Double)

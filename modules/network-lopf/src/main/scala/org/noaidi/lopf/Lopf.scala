@@ -1548,10 +1548,18 @@ object Lopf:
     * make integer columns. Branch-and-bound
     * is Prima's, so it needs Prima's parameters: a solve given some other [[LpSolver]] is
     * refused rather than quietly solved by a backend the caller did not choose. Its node LPs
-    * use `params` as given, so Halpern by default. Measured on `ac-dc-meshed` with every
-    * generator in 100 MW modules, 2,000 nodes at most: at 1e-4 the averaged method ended
-    * `Feasible` with 66 nodes unproven after 91 s, and Halpern `Optimal` with none after 17 s.
-    * (`UnitCommitment`'s own default stays averaged, on its own measurement; see #221.)
+    * use `params` as given, so Halpern by default. On `ac-dc-meshed` with every generator in
+    * 100 MW modules (oluies/prima#104) it left fewer nodes unproven than the averaged method,
+    * though neither is reliable there yet. (`UnitCommitment`'s own default stays averaged, on
+    * its own measurement; see #221.)
+    *
+    * Use a tolerance of 1e-6 or tighter. At 1e-4 the point branch-and-bound called optimal on
+    * that network broke a row by 0.2 MW, and HiGHS found its choice of modules infeasible.
+    * Only an `Optimal` status is a proven answer: up to Prima 0.6.2 a `Feasible` search could
+    * report a closed gap that was not closed, because a node given up without a verdict was
+    * left out of the bound (fixed in 0.7.0). A `Feasible` result is mapped to `IterationLimit`
+    * here, never to `Optimal`. For a modular network of that size, HiGHS is the better solver,
+    * or at least a check.
     *
     * The result is PyPSA's for a mixed-integer solve: the incumbent, its objective, and every
     * dual 0 -- linopy records a MIP's bus prices as 0, having none to read.

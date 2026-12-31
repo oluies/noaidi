@@ -34,10 +34,15 @@ import org.noaidi.network.*
   * would be out by 21.9 million and still look plausible, which is why all three
   * numbers are in the goldens.
   *
-  * ==What is not modelled==
+  * ==Modular capacity==
   *
-  * Modular capacity -- `p_nom_mod`, an integer number of blocks -- which is a
-  * mixed-integer problem rather than this linear one.
+  * `{p,s,e}_nom_mod` builds capacity in whole modules: an integer column per modular asset
+  * ([[moduleSize]], [[modulesKey]]) and one equality tying the capacity to it. That makes the
+  * problem mixed-integer, so [[Lopf.solve]] routes it through Prima's branch-and-bound, and
+  * reports every price as 0 as PyPSA does, since a mixed-integer solve has no duals. It was
+  * refused here until that path existed; `modular-capacity` is the fixture.
+  *
+  * ==What is not modelled==
   *
   * `overnight_cost` was here and is built now: see [[periodizedCost]] and
   * [[annuity]], with `annuitised-capital` as the fixture. Multi-period build
@@ -65,6 +70,21 @@ object Expansion:
 
   /** The variable-map key for a component's capacity column. */
   def capacityKey(component: String): String = s"$component-${nominalAttribute(component)}"
+
+  /** The variable-map key for a modular asset's module count, after PyPSA's `n_mod`. */
+  def modulesKey(component: String): String = s"$component-n_mod"
+
+  /** The module size of an extendable asset, or `None` where its capacity is continuous.
+    *
+    * PyPSA's `c.modulars` is `{attr}_nom_mod > 0`, intersected with the extendables in
+    * `define_modular_variables`: a size on a fixed asset, a zero, a negative or a NaN all leave
+    * the capacity continuous. `define_modular_constraints` then writes
+    * `capacity - n_mod * size == 0` with `n_mod` a non-negative integer.
+    */
+  def moduleSize(table: ComponentTable, id: String): Option[Double] =
+    val attribute = s"${nominalAttribute(table.spec.name)}_mod"
+    if !(table.spec.attribute(attribute).isDefined || table.static.contains(attribute)) then None
+    else Option(table.float(attribute, id)).filter(size => size > 0.0 && size.isFinite)
 
   /** Snapshot index for a variable that has none.
     *
@@ -443,12 +463,12 @@ object Expansion:
                   s"$component '$id' sets overnight_cost with lifetime = $lifetime, which has to " +
                     "be positive for an annuity to exist"
                 )
+            // A module size is built now, as an integer count of modules (`Lopf.build`). What
+            // cannot be one is an infinite size: PyPSA's `modulars` is `size > 0`, so it
+            // would make `capacity = n * inf`.
             val modular = s"${attribute}_mod"
-            if table.static.contains(modular) && table.float(modular, id) != 0.0 then
-              refuse(
-                s"$component '$id' sets $modular, so its capacity is an integer number of blocks; " +
-                  "that is a mixed-integer problem and this builds a linear one"
-              )
+            if table.static.contains(modular) && table.float(modular, id) == Double.PositiveInfinity then
+              refuse(s"$component '$id' sets $modular = inf, which no whole number of modules fills")
             val minimum = table.float(s"${attribute}_min", id)
             val maximum = table.float(s"${attribute}_max", id)
             if minimum > maximum then

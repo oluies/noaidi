@@ -1420,6 +1420,43 @@ def staged_build():
     return n
 
 
+def modular_capacity():
+    """Capacity built in whole modules: `p_nom_mod`, `s_nom_mod` and `e_nom_mod`.
+
+    `define_modular_variables` gives each extendable asset with a positive module size an
+    integer `n_mod`, and `define_modular_constraints` ties its capacity to it,
+    `capacity = n_mod * module`. The problem is mixed-integer, and HiGHS solves it by
+    branch-and-bound.
+
+    One of each: a wind unit in 50 MW modules at A, the line A-B in 40 MW ones, and a store in
+    25 MWh ones at B, where the load is. PyPSA builds 4, 5 and 3 modules (200, 200, 75) for
+    7,085; with the module sizes removed the relaxation builds 208.3, 187.5 and 77.5 for
+    6,660.83, so every rounding is a decision rather than a coincidence.
+
+    A mixed-integer solve has no duals: linopy records every bus price as 0, and so does the
+    golden. The store starts empty rather than cycling, and wind and the store carry small
+    running costs, so the dispatch is a point too.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(4))
+
+    for bus in ("A", "B"):
+        n.add("Bus", bus, v_nom=110.0, carrier="AC")
+    for carrier in ("AC", "wind", "gas", "battery"):
+        n.add("Carrier", carrier)
+
+    n.add("Line", "AB", bus0="A", bus1="B", x=0.1, r=0.01, s_nom_extendable=True,
+          capital_cost=4.0, s_nom_mod=40.0)
+    n.add("Generator", "wind", bus="A", carrier="wind", p_nom_extendable=True, capital_cost=25.0,
+          marginal_cost=1.0, p_max_pu=[0.9, 0.3, 0.6, 0.8], p_nom_mod=50.0)
+    n.add("Generator", "gasB", bus="B", carrier="gas", p_nom=300.0,
+          marginal_cost=[55.0, 65.0, 60.0, 50.0])
+    n.add("Store", "st", bus="B", carrier="battery", e_nom_extendable=True, capital_cost=3.0,
+          e_cyclic=False, e_initial=0.0, marginal_cost=0.1, e_nom_mod=25.0)
+    n.add("Load", "dB", bus="B", p_set=[110.0, 140.0, 120.0, 100.0])
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2897,6 +2934,7 @@ NETWORKS = {
     "bus-carrier-limits": bus_carrier_limits,
     "phase-shift-optimised": phase_shift_optimised,
     "staged-build": staged_build,
+    "modular-capacity": modular_capacity,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,

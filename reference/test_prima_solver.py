@@ -129,7 +129,12 @@ def check(name: str) -> list[str]:
         problems.append(f"objective {n.objective} against {opt['objective']} (rel {rel:.1e})")
 
     determined = gold.get("determinacy", {}).get("series", {})
-    integer = bool(n.generators.get("committable", pd.Series(dtype=bool)).any())
+    # Committable units and modular capacity both make the problem mixed-integer: an
+    # extendable asset with a positive `{p,s,e}_nom_mod`, PyPSA's `c.modulars`.
+    integer = bool(n.generators.get("committable", pd.Series(dtype=bool)).any()) or any(
+        not n.c[c].modulars.intersection(n.c[c].extendables).empty
+        for c in ("Generator", "Line", "Transformer", "Link", "StorageUnit", "Store")
+    )
     for key, read in FRAMES.items():
         want = frame(opt.get(key))
         if want is None or want.empty:

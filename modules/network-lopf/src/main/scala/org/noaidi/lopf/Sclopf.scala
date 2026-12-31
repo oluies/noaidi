@@ -120,6 +120,14 @@ object Sclopf:
     // rows the wrong ones.
     val network = Active.only(StandardTypes.expand(input))
     val base    = Lopf.build(network, families)
+    // A modular capacity makes the base mixed-integer. The security rows are a linear
+    // extension of it, and `solve` hands the result to an `LpSolver`, which would relax the
+    // module counts and price the network below PyPSA's answer.
+    if base.integers.nonEmpty then
+      throw new Lopf.UnsupportedNetwork(
+        "the network has modular capacity, so its problem is mixed-integer; the secure " +
+          "dispatch here is solved as a linear problem and would relax the module counts"
+      )
 
     // The empty case is exactly the dispatch model, and returning before any
     // factors are computed matters: building them can refuse a network for a

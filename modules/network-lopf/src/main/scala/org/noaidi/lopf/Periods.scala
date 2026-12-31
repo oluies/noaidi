@@ -206,7 +206,7 @@ object Periods:
     //
     // What `Expansion` refuses is unchanged and is the part that really is a
     // different model: `overnight_cost`, which PyPSA annuitises over `lifetime` at
-    // `discount_rate`, and a modular capacity, which is an integer. The growth
+    // `discount_rate`; a modular capacity was here too and is built now. The growth
     // limits below are refused too, and they are the one expansion feature that is
     // specific to having periods at all.
 

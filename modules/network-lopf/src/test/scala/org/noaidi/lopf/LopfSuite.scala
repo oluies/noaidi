@@ -210,22 +210,9 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
     assert(failure.getMessage.contains("overnight_cost"), failure.getMessage)
   }
 
-  test("a modular capacity is refused rather than solved continuously") {
-    assume(available, "goldens missing")
-    // `p_nom_mod` makes capacity an integer number of blocks, which is a
-    // mixed-integer problem. Solved continuously it returns 3.7 blocks reporting
-    // `Optimal`.
-    val n = mutate(
-      "ac-dc-meshed",
-      "generators.csv",
-      text => {
-        val lines = text.linesIterator.toList
-        (lines.head + ",p_nom_mod") :: lines.tail.map(_ + ",100.0") mkString "\n"
-      },
-    )
-    val failure = intercept[Lopf.UnsupportedNetwork](Lopf.solve(n, params))
-    assert(failure.getMessage.contains("p_nom_mod"), failure.getMessage)
-  }
+  // A modular capacity was refused here, on `ac-dc-meshed` with every generator in 100 MW
+  // blocks. It is built now and solved by branch-and-bound -- see `ModularCapacitySuite` --
+  // and that network is no longer a refusal case: at 1e-9 its search runs for minutes.
 
   // The two stock expansion examples, which between them are why this exists:
   // `ac-dc-meshed` is the brief's starting network and `storage-hvdc` couples

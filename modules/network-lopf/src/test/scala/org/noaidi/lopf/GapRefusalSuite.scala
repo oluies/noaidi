@@ -132,14 +132,12 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
   refuses("an overnight_cost with no discount_rate", "discount_rate") {
     mutate("ac-dc-meshed", "generators.csv", setColumn(_, "overnight_cost", "1000.0"))
   }
-  refuses("modular capacity (p_nom_mod)", "p_nom_mod") {
-    mutate("ac-dc-meshed", "generators.csv", setColumn(_, "p_nom_mod", "50.0"))
-  }
-  refuses("modular capacity (s_nom_mod)", "s_nom_mod") {
-    mutate("ac-dc-meshed", "lines.csv", setColumn(_, "s_nom_mod", "50.0"))
-  }
-  refuses("modular capacity (e_nom_mod)", "e_nom_mod") {
-    mutate("store-bank", "stores.csv", setColumn(_, "e_nom_mod", "10.0"))
+  // Modular capacity was refused here, three cases and a fourth for multi-period, and is built
+  // now as a mixed-integer problem (`modular-capacity`, `ModularCapacitySuite`). What stays
+  // refused is a module size no whole number of modules can fill.
+  refuses("an infinite module size", "p_nom_mod = inf") {
+    mutate("modular-capacity", "generators.csv",
+           setColumn(_, "p_nom_mod", (id, c) => if id == "wind" then "inf" else c))
   }
 
   // Set points that pin a variable this model leaves free. `state_of_charge_set`
@@ -204,10 +202,6 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
   // on a multi-period network it is built too. What remains refused there is an annuitised
   // cost on periods of UNEQUAL length, which PyPSA raises on and no fixture produces -- see
   // `Expansion.rejectUnequalHorizons`.
-  refuses("a modular capacity on a multi-period network", "p_nom_mod") {
-    mutate("investment-periods-expansion", "generators.csv",
-           setColumn(_, "p_nom_mod", (id, m) => if id == "wind" then "10.0" else m))
-  }
   // `max_growth` itself is built now -- see `growth-limit` and `GrowthLimit` -- so what is
   // left to refuse is a relative growth rate that cannot be a coefficient. PyPSA clips the
   // column at zero and does nothing else with it, so an infinite one reaches linopy as an

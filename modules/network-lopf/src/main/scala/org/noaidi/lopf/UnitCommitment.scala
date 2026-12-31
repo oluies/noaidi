@@ -133,6 +133,11 @@ object UnitCommitment:
   def solve(
       input: Network,
       params: BnbParams = BnbParams(),
+      /** The mixed-integer solve itself: Prima's branch-and-bound unless the caller names
+        * another. It sees the problem and its integer columns as built, which is also how one
+        * is exported as a reproducer.
+        */
+      milpSolver: (LpProblem, Set[Int], BnbParams) => MilpSolution = BranchAndBound.solve,
   ): UcResult =
     val network = Active.only(StandardTypes.expand(input))
     reject(network)
@@ -387,7 +392,7 @@ object UnitCommitment:
     // And the maintenance starts, from which `m` and `w` follow.
     val integers = columns.collect { case ((("u" | "ms"), _, _), index) => index }.toSet
 
-    val milp = BranchAndBound.solve(problem, integers, params)
+    val milp = milpSolver(problem, integers, params)
 
     val dispatch    = mutable.Map.empty[(String, Int), Double]
     val commitment  = mutable.Map.empty[(String, Int), Boolean]

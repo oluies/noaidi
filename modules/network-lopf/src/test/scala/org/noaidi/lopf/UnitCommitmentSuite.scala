@@ -619,6 +619,20 @@ class UnitCommitmentSuite extends munit.FunSuite, CsvFixtures:
     ))
   }
 
+  test("the mixed-integer solve can be named, and sees the problem as built") {
+    assume(available, "goldens missing")
+    // How a case is exported as a reproducer (oluies/prima#104): the solver passed in receives
+    // the problem and its integer columns, and the result is the default's when it delegates.
+    var seen: Option[(Int, Int)] = None
+    val result = UnitCommitment.solve(network("unit-commitment"), params, (problem, integers, bnb) =>
+      seen = Some((problem.numVariables, integers.size))
+      io.github.oluies.prima.BranchAndBound.solve(problem, integers, bnb))
+    assertEquals(result.status, MilpStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, 17000.0, 1e-3)
+    // Two committable units over eight snapshots: sixteen binary statuses.
+    assertEquals(seen.map(_._2), Some(16))
+  }
+
   test("a non-default sign on a generator and a load enters the balance as PyPSA's does") {
     assume(available, "goldens missing")
     // The commitment golden plus `flex`, a generator with sign -1 -- a consumer bidding 20 --

@@ -91,13 +91,14 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
       )
     }
 
-  // The three PyPSA 1.3.0 arrived with. Each is inert at its default, which is
-  // what let the pin move without any existing fixture noticing, and each errs
-  // cheap when ignored -- the direction this port refuses on sight.
-  refuses("a maintainable generator", "maintainable") {
+  // Maintenance, one of the three PyPSA 1.3.0 arrived with. It is scheduled now on a fixed
+  // generator or link (`lopf-maintenance`); what stays refused is an extendable maintainable
+  // asset, which PyPSA linearises against its capacity variable. `ac-dc-meshed`'s generators
+  // and links are all extendable.
+  refuses("a maintainable extendable generator", "maintainable and extendable") {
     mutate("ac-dc-meshed", "generators.csv", setColumn(_, "maintainable", "True"))
   }
-  refuses("a maintainable link", "maintainable") {
+  refuses("a maintainable extendable link", "maintainable and extendable") {
     mutate("ac-dc-meshed", "links.csv", setColumn(_, "maintainable", "True"))
   }
   // `min < max` is the range, exactly as `define_phase_shift_variables` tests it. A bounded

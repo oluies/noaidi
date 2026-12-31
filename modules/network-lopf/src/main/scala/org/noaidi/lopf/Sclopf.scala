@@ -125,7 +125,7 @@ object Sclopf:
     // module counts and price the network below PyPSA's answer.
     if base.integers.nonEmpty then
       throw new Lopf.UnsupportedNetwork(
-        "the network has modular capacity, so its problem is mixed-integer; the secure " +
+        "the network has modular capacity or maintenance, so its problem is mixed-integer; the secure " +
           "dispatch here is solved as a linear problem and would relax the module counts"
       )
 

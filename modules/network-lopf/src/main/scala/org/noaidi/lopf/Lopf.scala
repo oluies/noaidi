@@ -295,6 +295,29 @@ object Lopf:
         )
       else (lo, hi)
 
+    // Maintenance outages to place on fixed-capacity generators and links (see [[Maintenance]]):
+    // PyPSA's strict consistency check first, then each asset's windows. `Commitment.reject` has
+    // already refused an extendable maintainable asset and a multi-period network.
+    val maintainedTables = (generators ++ controllable).filter(t => Maintenance.units(t).nonEmpty)
+    maintainedTables.foreach(Maintenance.reject(network, _, m => throw new UnsupportedNetwork(m)))
+    val maintained: Map[(String, String), Maintenance.Outage] =
+      maintainedTables.flatMap(t => Maintenance.units(t).map(u => (t.spec.name, u.id) -> u)).toMap
+    val maintenanceWeights = snapshots.map(network.weighting("generators", _))
+    val maintenanceEnds = maintained.view.mapValues(u => Maintenance.windowEnds(maintenanceWeights, u.duration)).toMap
+    // A maintained asset's dispatch column is free, and its limits become rows that move with
+    // the outage status -- recorded here, as PyPSA writes a fixed asset's limits as rows anyway.
+    val maintainedLimits = mutable.Map.empty[(String, String, Int), (Double, Double)]
+    def declareFixed(table: ComponentTable, id: String, t: Int, lo: Double, hi: Double, cost: Double): Unit =
+      if maintained.contains((table.spec.name, id)) then
+        if !(lo.isFinite && hi.isFinite) then
+          throw new UnsupportedNetwork(
+            s"maintainable ${table.spec.name} '$id' has limits $lo and $hi at snapshot " +
+              s"${network.snapshots(t)}; a maintenance row multiplies them by its status, and " +
+              "they have to be finite")
+        maintainedLimits((table.spec.name, id, t)) = (lo, hi)
+        declare(table.spec.name, id, t, Double.NegativeInfinity, Double.PositiveInfinity, cost): Unit
+      else declare(table.spec.name, id, t, lo, hi, cost): Unit
+
     snapshots.foreach { t =>
       // The objective weighting scales this snapshot's cost. It is not
       // decoration: a representative-period study expresses itself entirely
@@ -326,7 +349,7 @@ object Lopf:
             val pNom     = g.float("p_nom", id)
             val (lo, hi) = activeBounds(g, id, t, pNom * g.valueAt("p_min_pu", id, t),
                                   pNom * g.valueAt("p_max_pu", id, t))
-            declare(g.spec.name, id, t, lo, hi, cost): Unit
+            declareFixed(g, id, t, lo, hi, cost)
         }
       }
 
@@ -360,7 +383,7 @@ object Lopf:
             val pNom     = branch.float("p_nom", id)
             val (lo, hi) = activeBounds(branch, id, t, pNom * branch.valueAt("p_min_pu", id, t),
                                   pNom * branch.valueAt("p_max_pu", id, t))
-            declare(branch.spec.name, id, t, lo, hi, cost): Unit
+            declareFixed(branch, id, t, lo, hi, cost)
         }
       }
 
@@ -447,6 +470,14 @@ object Lopf:
           declare(Stores.Power, id, t, pLo, pHi,
                   store.valueAt("marginal_cost", id, t) * weight): Unit
         }
+      }
+
+      // Each maintained asset's outage status in [0, 1] and its binary start, a start pinned
+      // off where its window would run past the horizon (`maint-start-horizon` upstream).
+      maintained.foreach { case ((component, id), _) =>
+        declare(Maintenance.statusKey(component), id, t, 0.0, 1.0, 0.0): Unit
+        declare(Maintenance.startKey(component), id, t, 0.0,
+                if maintenanceEnds((component, id))(t) < snapshots.size then 1.0 else 0.0, 0.0): Unit
       }
 
       // The tap angle of each optimised phase shifter, in degrees and at no cost, bounded by
@@ -589,6 +620,21 @@ object Lopf:
     // is an equality.
     FixedDispatch.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
+
+    // Maintenance: the event count and each snapshot's coverage, PyPSA's
+    // `define_maintenance_constraints`. Equalities, so here with the others.
+    maintained.foreach { case ((component, id), outage) =>
+      builder.equalityConstraint(
+        snapshots.map(t => columns((Maintenance.startKey(component), id, t)) -> 1.0),
+        outage.events.toDouble)
+      snapshots.foreach { t =>
+        builder.equalityConstraint(
+          (columns((Maintenance.statusKey(component), id, t)) -> -1.0) +:
+            Maintenance.covering(maintenanceEnds((component, id)), t)
+              .map(s => columns((Maintenance.startKey(component), id, s)) -> 1.0),
+          0.0)
+      }
+    }
 
     // Modular capacity: `capacity - size * n_mod = 0`, PyPSA's `define_modular_constraints`.
     // An equality, so here with the others ahead of the first inequality.
@@ -1345,6 +1391,17 @@ object Lopf:
     BusCarrierLimit.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
 
+    // A maintained asset's limits, `lo · (1 - α·m) <= p <= hi · (1 - α·m)` with `α` its
+    // `maintenance_pu`: PyPSA's fixed-asset rows with the outage term added. Inequalities, so
+    // here after the last equality.
+    maintainedLimits.foreach { case ((component, id, t), (lo, hi)) =>
+      val alpha  = maintained((component, id)).fraction
+      val p      = columns((component, id, t))
+      val status = columns((Maintenance.statusKey(component), id, t))
+      builder.lessThan(Seq(p -> 1.0, status -> alpha * hi), hi)
+      builder.greaterThan(Seq(p -> 1.0, status -> alpha * lo), lo)
+    }
+
     // Voltage-angle limits, `v_ang_max`, as two rows on each AC line's and transformer's flow
     // (#183); see `AngleLimit`. Inequalities, so here after the last equality and not beside the
     // Kirchhoff rows whose reactance they share: there, the store balance and any `==` global
@@ -1456,7 +1513,8 @@ object Lopf:
     // No column count travels with the map: `Sclopf` reads it from `base.problem`, so
     // there are no two copies to diverge.
     val integers = columns.collect {
-      case ((component, _, _), index) if component.endsWith("-n_mod") => index
+      case ((component, _, _), index)
+          if component.endsWith("-n_mod") || component.endsWith(Maintenance.StartSuffix) => index
     }.toSet
     Model(problem, translation, VariableMap(columns.toMap, balanceRows.toMap, rampRows.toMap), integers)
 
@@ -1486,7 +1544,8 @@ object Lopf:
 
   /** Linear where the model is, and by branch-and-bound where it has integer columns.
     *
-    * Only a modular capacity makes integer columns ([[Expansion.moduleSize]]). Branch-and-bound
+    * A modular capacity ([[Expansion.moduleSize]]) and a maintenance start ([[Maintenance]])
+    * make integer columns. Branch-and-bound
     * is Prima's, so it needs Prima's parameters: a solve given some other [[LpSolver]] is
     * refused rather than quietly solved by a backend the caller did not choose. Its node LPs
     * use `params` as given, so Halpern by default. Measured on `ac-dc-meshed` with every
@@ -1717,6 +1776,13 @@ final case class LopfResult(
       storage(Storage.Dispatch, entity, snapshot) - storage(Storage.Store, entity, snapshot)
     else if component == "Store" then storage(Stores.Power, entity, snapshot)
     else solution.primal(model.map.column(component, entity, snapshot))
+
+  /** A maintainable generator's or link's outage status, PyPSA's `maintenance`: 1 while an
+    * outage covers the snapshot. 0 for an asset that is not maintainable.
+    */
+  def inMaintenance(component: String, entity: String, snapshot: Int): Double =
+    model.map.columns.get((Maintenance.statusKey(component), entity, snapshot))
+      .fold(0.0)(solution.primal(_))
 
   /** An optimised phase shifter's tap angle in degrees, the value of PyPSA's
     * `Transformer-phase_shift` variable. Only a transformer with `phase_shift_min <

@@ -1,0 +1,2 @@
+name,bus,carrier,e_nom_mod,e_nom_extendable,marginal_cost,capital_cost
+st,B,battery,25.0,True,0.1,3.0

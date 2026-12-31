@@ -1,6 +1,7 @@
 package org.noaidi.lopf
 
-import io.github.oluies.prima.{LpProblem, LpSolution, LpSolver, Pdhg, PdhgMethod, PdhgParams, RowTranslation, SolveStatus}
+import io.github.oluies.prima.{BnbParams, BranchAndBound, KktError, LpProblem, LpSolution, LpSolver, MilpSolution,
+                               MilpStatus, Pdhg, PdhgMethod, PdhgParams, RowTranslation, SolveStatus}
 import org.noaidi.network.*
 import org.noaidi.pf.Branches
 import scala.collection.mutable
@@ -21,9 +22,9 @@ import scala.collection.mutable
   * build years are both built: see [[Expansion.periodizedCost]] and
   * [[Expansion.annuity]], with `annuitised-capital`, `tx-cost-annuitised`,
   * `investment-periods-expansion` and `investment-periods-discounted` as the
-  * fixtures. What remains refused is modular capacity — `p_nom_mod`, an integer
-  * number of blocks, which is a mixed-integer problem rather than this linear
-  * one — and three values rather than features: a missing `discount_rate`, a
+  * fixtures. Modular capacity — `p_nom_mod`, an integer number of blocks — is
+  * built too, as a mixed-integer problem solved by branch-and-bound (see
+  * [[solve]]). What remains refused is three values rather than features: a missing `discount_rate`, a
   * non-positive `lifetime`, and investment periods of unequal length, each of
   * which makes the coefficient not a number. [[Expansion]] is the list that
   * counts; this one said `overnight_cost` was refused for some time after it
@@ -110,7 +111,13 @@ object Lopf:
     /** Every family off, which is a plain PyPSA network. */
     val none: Families = Families()
 
-  final case class Model(problem: LpProblem, translation: RowTranslation, map: VariableMap)
+  final case class Model(
+      problem: LpProblem,
+      translation: RowTranslation,
+      map: VariableMap,
+      /** The integer columns: one module count per modular asset, empty on a linear model. */
+      integers: Set[Int] = Set.empty,
+  )
 
   final class UnsupportedNetwork(message: String) extends RuntimeException(message)
 
@@ -242,6 +249,12 @@ object Lopf:
           // `Expansion.costWeight` for why a build year does not get its own.
           Expansion.periodizedCost(network, table, id) * Expansion.costWeight(network, table, id),
         ): Unit
+        // A modular asset's count of modules, a non-negative integer at no cost of its own:
+        // PyPSA's `define_modular_variables`. Its row is emitted with the equalities below.
+        Expansion.moduleSize(table, id).foreach { _ =>
+          declare(Expansion.modulesKey(table.spec.name), id, Expansion.NoSnapshot,
+                  0.0, Double.PositiveInfinity, 0.0): Unit
+        }
       }
     }
 
@@ -576,6 +589,20 @@ object Lopf:
     // is an equality.
     FixedDispatch.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
+
+    // Modular capacity: `capacity - size * n_mod = 0`, PyPSA's `define_modular_constraints`.
+    // An equality, so here with the others ahead of the first inequality.
+    expandable.foreach { (table, ids) =>
+      ids.foreach { id =>
+        Expansion.moduleSize(table, id).foreach { size =>
+          val component = table.spec.name
+          builder.equalityConstraint(
+            Seq(columns((Expansion.capacityKey(component), id, Expansion.NoSnapshot)) -> 1.0,
+                columns((Expansion.modulesKey(component), id, Expansion.NoSnapshot)) -> -size),
+            0.0)
+        }
+      }
+    }
 
     // The storage energy balance, which is the only constraint in this model
     // that couples two snapshots. Everything else is separable by snapshot; this
@@ -1428,7 +1455,10 @@ object Lopf:
     val (problem, translation) = builder.build()
     // No column count travels with the map: `Sclopf` reads it from `base.problem`, so
     // there are no two copies to diverge.
-    Model(problem, translation, VariableMap(columns.toMap, balanceRows.toMap, rampRows.toMap))
+    val integers = columns.collect {
+      case ((component, _, _), index) if component.endsWith("-n_mod") => index
+    }.toSet
+    Model(problem, translation, VariableMap(columns.toMap, balanceRows.toMap, rampRows.toMap), integers)
 
   /** The solver parameters a solve here uses when none are given: Prima's defaults, with the
     * restarted Halpern method (`PdhgMethod.Halpern`, opt-in since Prima 0.5.0) in place of the
@@ -1448,15 +1478,65 @@ object Lopf:
     * constraints used rather than the `x = 0` a typed line carries in its file.
     */
   def solve(input: Network, params: PdhgParams = defaultParams): LopfResult =
-    solve(input, Pdhg.Solver(params))
+    solveWith(input, Families.none, Pdhg.Solver(params), Some(params))
 
   /** The same solve, with some of the optional constraint families applied. */
   def solve(input: Network, families: Families, solver: LpSolver): LopfResult =
+    solveWith(input, families, solver, None)
+
+  /** Linear where the model is, and by branch-and-bound where it has integer columns.
+    *
+    * Only a modular capacity makes integer columns ([[Expansion.moduleSize]]). Branch-and-bound
+    * is Prima's, so it needs Prima's parameters: a solve given some other [[LpSolver]] is
+    * refused rather than quietly solved by a backend the caller did not choose. Its node LPs
+    * use `params` as given, so Halpern by default. Measured on `ac-dc-meshed` with every
+    * generator in 100 MW modules, 2,000 nodes at most: at 1e-4 the averaged method ended
+    * `Feasible` with 66 nodes unproven after 91 s, and Halpern `Optimal` with none after 17 s.
+    * (`UnitCommitment`'s own default stays averaged, on its own measurement; see #221.)
+    *
+    * The result is PyPSA's for a mixed-integer solve: the incumbent, its objective, and every
+    * dual 0 -- linopy records a MIP's bus prices as 0, having none to read.
+    */
+  private def solveWith(
+      input: Network,
+      families: Families,
+      solver: LpSolver,
+      params: Option[PdhgParams],
+  ): LopfResult =
     val expanded = StandardTypes.expand(input)
     val network  = Active.only(expanded)
     val model    = build(network, families)
-    val solution = solver.solve(model.problem)
+    val solution =
+      if model.integers.isEmpty then solver.solve(model.problem)
+      else
+        val lp = params.getOrElse(throw new UnsupportedNetwork(
+          "the network has modular capacity, so its problem is mixed-integer and is solved by " +
+            "Prima's branch-and-bound; call Lopf.solve(network, params) rather than naming an " +
+            "LpSolver"))
+        val milp = BranchAndBound.solve(model.problem, model.integers, BnbParams(lp = lp))
+        asLpSolution(milp, model.problem)
     LopfResult(network, model, solution, Active.inactive(expanded))
+
+  /** A branch-and-bound result in the shape a [[LopfResult]] reads: no duals, as PyPSA has none. */
+  private def asLpSolution(milp: MilpSolution, problem: LpProblem): LpSolution =
+    val status = milp.status match
+      case MilpStatus.Optimal         => SolveStatus.Optimal
+      case MilpStatus.Infeasible      => SolveStatus.PrimalInfeasible
+      case MilpStatus.Unbounded       => SolveStatus.DualInfeasible
+      case MilpStatus.Feasible        => SolveStatus.IterationLimit
+      case MilpStatus.NoSolutionFound => SolveStatus.IterationLimit
+    LpSolution(
+      status = status,
+      primal = milp.primal,
+      dual = IArray.fill(problem.numConstraints)(0.0),
+      reducedCosts = IArray.fill(problem.numVariables)(0.0),
+      objectiveValue = milp.objectiveValue,
+      dualObjectiveValue = milp.bestBound,
+      iterations = milp.nodesExplored,
+      restarts = 0,
+      solveTimeMillis = milp.solveTimeMillis,
+      kkt = KktError(Double.NaN, Double.NaN, milp.objectiveValue, milp.bestBound),
+    )
 
   /** The same solve, with the backend chosen by the caller.
     *

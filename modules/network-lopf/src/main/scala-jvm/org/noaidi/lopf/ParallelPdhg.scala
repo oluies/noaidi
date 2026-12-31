@@ -31,7 +31,7 @@ import io.github.oluies.prima.kernels.ParallelKernels
   *
   * Opt-in on purpose: nothing in noaidi uses it by default.
   */
-final class ParallelPdhg(val threads: Int, params: PdhgParams = PdhgParams.default) extends LpSolver:
+final class ParallelPdhg(val threads: Int, params: PdhgParams = Lopf.defaultParams) extends LpSolver:
   require(threads >= 1, s"ParallelPdhg needs at least one thread, got $threads")
 
   val name: String = s"prima-pdhg-parallel-$threads"

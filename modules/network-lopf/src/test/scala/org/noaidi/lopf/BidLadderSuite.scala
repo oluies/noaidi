@@ -65,7 +65,7 @@ class BidLadderSuite extends munit.FunSuite, NordPsaFixtures:
     scala.concurrent.duration.Duration(10, "min")
 
   // The same tolerances LopfSuite drives the goldens with.
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
   private def solver  = Pdhg.Solver(params)
 
   private def stored(name: String): ujson.Value = reference("cases")(name)

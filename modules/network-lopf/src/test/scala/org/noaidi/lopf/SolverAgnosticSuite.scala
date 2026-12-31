@@ -30,7 +30,7 @@ class SolverAgnosticSuite extends munit.FunSuite, CsvFixtures:
 
     val n = network("ac-dc-dispatch")
 
-    val byPrima  = Lopf.solve(n, PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000))
+    val byPrima  = Lopf.solve(n, Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000))
     val byOjAlgo = Lopf.solve(n, OjAlgoSolver())
 
     assertEquals(byPrima.status, SolveStatus.Optimal, s"${byPrima.solution}")
@@ -45,7 +45,7 @@ class SolverAgnosticSuite extends munit.FunSuite, CsvFixtures:
     assume(available, "goldens missing")
     val n = network("ac-dc-dispatch")
 
-    val byPrima  = Lopf.solve(n, PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000))
+    val byPrima  = Lopf.solve(n, Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000))
     val byOjAlgo = Lopf.solve(n, OjAlgoSolver())
 
     // Two optima of equal cost would pass an objective-only comparison. This

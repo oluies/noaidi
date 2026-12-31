@@ -58,7 +58,7 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
   private def results(name: String): ujson.Value =
     ujson.read(Files.readString(goldens.resolve("results").resolve(s"$name.json")))
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
 
   /** A golden network with one file added, for a component it does not carry. */
   private def withExtraFile(name: String, file: String, content: String): Network =
@@ -519,7 +519,7 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
     val model = Lopf.build(n)
     assert(model.problem.numVariables > 50_000, s"only ${model.problem.numVariables} variables")
 
-    val loose  = PdhgParams(epsAbs = 1e-4, epsRel = 1e-4, maxIterations = 100_000)
+    val loose  = Lopf.defaultParams.copy(epsAbs = 1e-4, epsRel = 1e-4, maxIterations = 100_000)
     val result = Lopf.solve(n, loose)
     assertEquals(result.status, SolveStatus.Optimal, s"${result.solution}")
 
@@ -736,8 +736,12 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
     assert(checked >= 10, s"only $checked interior generator-snapshots found; too few to bite")
 
     // And the one that started it, named rather than left to the loop: `flex` is interior at
-    // `t4` and the whole gap between its cost and its bus price is one ramp multiplier.
-    assertEqualsDouble(result.rampPrice("Generator", "flex", 4, Ramps.Side.Up), -22.3074, 1e-3,
+    // `t4` and the whole gap between its cost and its bus price is one ramp multiplier -- on the
+    // averaged method's vertex. How that gap splits between adjacent ramp multipliers is a face:
+    // Halpern puts -3.79 here and the rest on the neighbouring rows, and the loop above holds
+    // either way. So this one value is read off an averaged solve.
+    val averaged = Lopf.solve(n, params.copy(method = io.github.oluies.prima.PdhgMethod.Average))
+    assertEqualsDouble(averaged.rampPrice("Generator", "flex", 4, Ramps.Side.Up), -22.3074, 1e-3,
       "flex's up-ramp multiplier at t4 is what PyPSA puts into the price instead")
 
     // A component with no ramp limit has no row and so no multiplier, and asking for one is a

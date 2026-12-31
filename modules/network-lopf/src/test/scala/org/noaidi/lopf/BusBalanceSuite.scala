@@ -22,7 +22,7 @@ class BusBalanceSuite extends munit.FunSuite, CsvFixtures:
 
   override protected def tempPrefix: String = "noaidi-buses-"
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
 
   private def twoIslands(committable: Boolean): Network =
     val dir = tempDir()

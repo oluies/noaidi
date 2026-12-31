@@ -66,7 +66,7 @@ object Sclopf:
   def solve(
       input: Network,
       outages: Option[IndexedSeq[Outage]] = None,
-      params: PdhgParams = PdhgParams.default,
+      params: PdhgParams = Lopf.defaultParams,
   ): LopfResult =
     solve(input, outages, Lopf.Families.none, Pdhg.Solver(params))
 

@@ -22,7 +22,7 @@ class NanInputSuite extends munit.FunSuite, CsvFixtures:
 
   override protected def tempPrefix: String = "noaidi-nan-"
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
 
   private def networkOf(name: String, files: (String, String)*): Network =
     val dir: Path = tempDir()

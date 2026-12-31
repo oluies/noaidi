@@ -48,7 +48,7 @@ class StabilitySuite extends munit.FunSuite, NordPsaFixtures:
   private lazy val fixtures: Boolean      = hasReference("stability.json")
   private lazy val reference: ujson.Value = referenceJson("stability.json")
 
-  private val params = PdhgParams(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
+  private val params = Lopf.defaultParams.copy(epsAbs = 1e-9, epsRel = 1e-9, maxIterations = 500_000)
   private def solver = Pdhg.Solver(params)
 
   private def stored(name: String): ujson.Value = reference("cases")(name)

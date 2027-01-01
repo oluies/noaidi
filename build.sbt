@@ -55,7 +55,7 @@ val munitVersion  = "1.3.7"
 // CI's prima-vs-highs job reads this line too, and installs `prima-lp` from PyPI at the same
 // version: a bump needs the release on PyPI as well as on Central. Keep it one line, the
 // value in double quotes.
-val primaVersion = "0.7.0"
+val primaVersion = "0.7.1"
 val scalajsDomVersion = "2.8.1"
 val scalaJavaTimeVersion = "2.6.0"
 

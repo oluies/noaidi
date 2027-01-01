@@ -1341,22 +1341,17 @@ class LopfSuite extends munit.FunSuite, CsvFixtures:
       "the series ramp limit is invisible to Ramps.limited")
   }
 
-  test("a committable unit is refused rather than solved as a linear program") {
+  test("a committable and ramp-limited unit is refused rather than solved without its ramps") {
     assume(available, "goldens missing")
-    // A binary status per snapshot is a mixed-integer model; this builds a linear
-    // one. `Expansion` refused the committable *and extendable* combination and
-    // its comment said the two models are separate, but a unit that is merely
-    // committable reached the builder and was solved with the flag ignored.
+    // A committable unit is built now (`Committables`, `NetworkCommitmentSuite`), so what this
+    // case guards is narrower: a committable unit that is also ramp-limited, whose start-up and
+    // shut-down ramps PyPSA writes against the status. `base` in `ramp-limits` is both.
     val n = mutate("ramp-limits", "generators.csv",
       setColumn(_, "committable", (id, _) => if id == "base" then "True" else "False"))
     val failure = intercept[Lopf.UnsupportedNetwork](Lopf.solve(n, params))
     assert(failure.getMessage.contains("committable"), failure.getMessage)
+    assert(failure.getMessage.contains("ramp-limited"), failure.getMessage)
     assert(failure.getMessage.contains("base"), failure.getMessage)
-
-    // The whole fixture, not just a mutated one: this is the network the port
-    // has a PyPSA answer for, and it must be refused rather than answered.
-    val committable = intercept[Lopf.UnsupportedNetwork](Lopf.solve(network("unit-commitment"), params))
-    assert(committable.getMessage.contains("committable"), committable.getMessage)
   }
 
   test("a committable Link is refused too, not only a Generator") {

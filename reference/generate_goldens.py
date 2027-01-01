@@ -1493,6 +1493,44 @@ def lopf_maintenance():
     return n
 
 
+def network_commitment():
+    """Unit commitment on a network: committable units at different buses of a meshed grid.
+
+    PyPSA's unit commitment is `optimize` itself, with `committable = True`: the status,
+    start-up and shut-down variables sit beside the power flow and its Kirchhoff rows, and
+    the problem is mixed-integer, so every bus price is 0. The `unit-commitment` golden has
+    one bus and no flows; this one has three buses in a triangle, with line A-C rated 60 MW.
+
+    `coalA` (250 MW, minimum 40%, at 15) is cheap but far from the load at C, and while it runs
+    line A-C is at its rating. It shuts down for snapshots 3-4, its two-snapshot minimum down
+    time, when the load is low enough that `gasC` alone is cheaper than its floor, and starts
+    again at 5, paying its 800 start-up a second time. `gasC` was off before the horizon
+    (`up_time_before = 0`) and starts at 0. PyPSA pays 40,685. Without commitment the two
+    floors exceed the low-load snapshots and the network is infeasible.
+    """
+    n = pypsa.Network()
+    n.set_snapshots(range(8))
+
+    for bus in ("A", "B", "C"):
+        n.add("Bus", bus, v_nom=110.0, carrier="AC")
+    for carrier in ("AC", "gas", "coal"):
+        n.add("Carrier", carrier)
+
+    n.add("Line", "AB", bus0="A", bus1="B", x=0.1, r=0.01, s_nom=120.0)
+    n.add("Line", "BC", bus0="B", bus1="C", x=0.1, r=0.01, s_nom=120.0)
+    n.add("Line", "AC", bus0="A", bus1="C", x=0.1, r=0.01, s_nom=60.0)
+    n.add("Generator", "coalA", bus="A", carrier="coal", p_nom=250.0, p_min_pu=0.4,
+          marginal_cost=15.0, committable=True, start_up_cost=800.0, shut_down_cost=200.0,
+          min_up_time=3, min_down_time=2)
+    n.add("Generator", "gasC", bus="C", carrier="gas", p_nom=150.0, p_min_pu=0.3,
+          marginal_cost=[40.0, 42.0, 45.0, 38.0, 36.0, 40.0, 44.0, 41.0], committable=True,
+          start_up_cost=300.0, min_up_time=2, min_down_time=2, up_time_before=0)
+    n.add("Generator", "peakB", bus="B", carrier="gas", p_nom=200.0, marginal_cost=90.0)
+    n.add("Load", "dB", bus="B", p_set=[60.0, 80.0, 90.0, 40.0, 30.0, 70.0, 100.0, 85.0])
+    n.add("Load", "dC", bus="C", p_set=[110.0, 140.0, 150.0, 60.0, 50.0, 100.0, 160.0, 130.0])
+    return n
+
+
 def period_scoped_constraints():
     """A CO2 budget per investment period, which was refused as having no defensible sign.
 
@@ -2972,6 +3010,7 @@ NETWORKS = {
     "staged-build": staged_build,
     "modular-capacity": modular_capacity,
     "lopf-maintenance": lopf_maintenance,
+    "network-commitment": network_commitment,
     "period-scoped-constraints": period_scoped_constraints,
     "growth-limit": growth_limit,
     "storage-per-period": storage_per_period,

@@ -90,30 +90,49 @@ object Commitment:
         }
     }
 
-  /** Refuse any committable entity.
+  /** Refuse the committable entities this model does not commit.
     *
-    * Swept over every table declaring the attribute rather than over `Generator`
-    * by name: PyPSA declares `committable` on Link and Process too, and a third
-    * literal copy of the component list is one more place to miss when a class is
-    * added.
+    * A committable generator is built, with [[Committables]]' rows and Prima's branch-and-bound:
+    * unit commitment on a network, as PyPSA's `optimize` does it. What is still a different
+    * formulation, and refused:
+    *
+    *   - a committable Link or Process, whose status scales a branch flow;
+    *   - a committable generator that is also extendable, which PyPSA writes with a big-M
+    *     against the capacity variable, or ramp-limited, whose start-up and shut-down ramps
+    *     are rows against the status, or maintainable, where the outage meets the status
+    *     through a McCormick product (built in [[UnitCommitment]], not here);
+    *   - `stand_by_cost`, which charges the status and is not in this objective;
+    *   - a multi-period network, where a unit outside its build years has no status.
+    *
+    * Swept over every table declaring the attribute, since PyPSA declares `committable` on
+    * Link and Process as well as Generator.
     */
   private def rejectCommittable(network: Network, refuse: String => Nothing): Unit =
     network.tables.values.foreach { table =>
       if table.spec.attribute("committable").isDefined && table.static.contains("committable") then
         table.ids.foreach { id =>
           if table.bool("committable", id) then
-            // The remedy is qualified rather than a bare "use UnitCommitment".
-            // That model is formulated without branch flows, so it refuses any
-            // network carrying a branch, storage or a global constraint -- which
-            // is most of them, and every network that can hold a committable
-            // Link at all. Naming it without that caveat sends the reader to a
-            // path that refuses them a second time for an unrelated reason.
-            refuse(
-              s"${table.spec.name} '$id' is committable, which is a binary status per snapshot and " +
-                "so a mixed-integer model; this builds a linear one, and solving it with the flag " +
-                "ignored holds the unit at its p_min_pu floor when it should be off. Clear the flag " +
-                "if the commitment is not wanted, or use UnitCommitment -- which models a single " +
-                "bus and so takes no network with branches"
-            )
+            val what = s"${table.spec.name} '$id' is committable"
+            if table.spec.name != "Generator" then
+              refuse(s"$what; a committable ${table.spec.name} scales a branch flow by its status, " +
+                "which this model does not build -- only committable generators are committed")
+            if Expansion.isExtendable(table, id) then
+              refuse(s"$what and extendable; PyPSA bounds it with a big-M against the capacity " +
+                "variable, which this model does not build")
+            if Ramps.limited(table, id, network.snapshots.indices) then
+              refuse(s"$what and ramp-limited; PyPSA's start-up and shut-down ramps are rows " +
+                "against the status, which this model does not build")
+            if table.static.contains("maintainable") && table.bool("maintainable", id) then
+              refuse(s"$what and maintainable; the outage meets the status through a McCormick " +
+                "product, built in UnitCommitment and not in the LOPF")
+            val standBy = ("statically", table.float("stand_by_cost", id)) +:
+              network.snapshots.indices.map(t => (s"at snapshot $t", table.valueAt("stand_by_cost", id, t)))
+            standBy.find((_, v) => v.isFinite && v != 0.0).foreach { (where, v) =>
+              refuse(s"$what with stand_by_cost = $v $where; PyPSA charges it on the status, and " +
+                "this objective does not")
+            }
+            if network.isMultiPeriod then
+              refuse(s"$what on a multi-period network; commitment chains minimum up and down " +
+                "times across a flat horizon, and a unit outside its build years has no status")
         }
     }

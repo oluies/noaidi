@@ -232,16 +232,18 @@ final class Stats private (
     *
     * ==What it refuses==
     *
-    * A cost type this query does not model — `marginal_cost_quadratic`, and the three
-    * commitment costs — makes the metric refuse rather than return a partial sum. A number
-    * that is short by a term nobody named is the failure this whole repository is arranged
-    * against, and `UnitCommitment` is refused by the LOPF anyway so the commitment three are
-    * unreachable today.
+    * The commitment costs are in it since the LOPF commits units: `start_up_cost x start_up`
+    * and `shut_down_cost x shut_down`, charged unweighted as PyPSA charges them (the
+    * `network-commitment` and `unit-commitment` goldens). `stand_by_cost` is refused by the
+    * LOPF, and `marginal_cost_quadratic` by the build, so neither reaches this query.
     */
   def opex(groupBy: String = "carrier"): Map[String, Double] =
     grouped(s"""
       |WITH priced AS (
-      |  SELECT f.component, f.entity, f.snapshot, f.value * c.value AS cost
+      |  SELECT f.component, f.entity, f.snapshot, f.value * c.value AS cost,
+      |         -- The commitment costs are charged UNWEIGHTED, `weights_one` in
+      |         -- `expressions.py`, as they are in `define_objective`.
+      |         c.quantity IN ('start_up_cost', 'shut_down_cost') AS unweighted
       |  FROM fact f
       |  JOIN fact c
       |    ON  c.component = f.component AND c.entity = f.entity AND c.snapshot = f.snapshot
@@ -253,16 +255,18 @@ final class Stats private (
       |           (f.quantity = 'soc' AND f.component = 'StorageUnit')
       |        OR (f.quantity = 'e'   AND f.component = 'Store')))
       |     OR (c.quantity = 'spill_cost' AND f.quantity = 'spill')
+      |     OR (c.quantity = 'start_up_cost'  AND f.quantity = 'start_up')
+      |     OR (c.quantity = 'shut_down_cost' AND f.quantity = 'shut_down')
       |)
       |SELECT p.component                                AS component,
       |       d.${dimension(groupBy)}                     AS grp$periodSelect,
-      |       ROUND(SUM(p.cost * s.w_objective * s.p_objective), 5) AS value
+      |       ROUND(SUM(p.cost * CASE WHEN p.unweighted THEN 1.0 ELSE s.w_objective * s.p_objective END), 5) AS value
       |FROM priced p
       |JOIN dimensions d
       |  ON d.component = p.component AND d.entity = p.entity AND d.port = 0
       |JOIN snapshot s ON s.snapshot = p.snapshot
       |GROUP BY p.component, grp$periodGroup
-      |HAVING ROUND(SUM(p.cost * s.w_objective * s.p_objective), 5) <> 0
+      |HAVING ROUND(SUM(p.cost * CASE WHEN p.unweighted THEN 1.0 ELSE s.w_objective * s.p_objective END), 5) <> 0
       |""".stripMargin)
 
   /** Capital cost of the capacity the solve chose, by `groupBy`.
@@ -1377,7 +1381,13 @@ object Stats:
     case Role.Bus | Role.None    => Seq.empty
     case Role.Attached =>
       spec.name match
-        case "Generator" => Seq("p", "marginal_cost", "p_max_pu")
+        // The commitment quantities only where a unit is committable, so a network without
+        // one -- scigrid-de's thousands of generators -- carries no rows of zeros for them.
+        case "Generator" =>
+          Seq("p", "marginal_cost", "p_max_pu") ++
+            (if org.noaidi.lopf.Committables.units(table).nonEmpty then
+               Seq("start_up", "shut_down", "start_up_cost", "shut_down_cost")
+             else Seq.empty)
         case "StorageUnit" =>
           Seq("p", "soc", "charge", "discharge", "spill",
               "marginal_cost", "marginal_cost_storage", "spill_cost", "p_max_pu")
@@ -1425,6 +1435,9 @@ object Stats:
       case "discharge"    => result.discharging(id, t)
       case "spill"        => result.spill(id, t)
       case "e"            => result.energy(id, t)
+      case "start_up"     => result.startUp(id, t)
+      case "shut_down"    => result.shutDown(id, t)
+      case "start_up_cost" | "shut_down_cost" => table.valueAt(quantity, id, t)
       // The input cost series. `valueAt` is what resolves a static column against a
       // time-varying one, the way every LOPF builder resolves it -- and `operational-limit`
       // is the fixture that needs it: its run-of-river bids 1/2/3/4 across four snapshots.

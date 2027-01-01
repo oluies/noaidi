@@ -1,0 +1,4 @@
+name,bus0,bus1,x,r,s_nom,sub_network
+AB,A,B,0.1,0.01,120.0,0
+BC,B,C,0.1,0.01,120.0,0
+AC,A,C,0.1,0.01,60.0,0

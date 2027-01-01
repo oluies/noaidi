@@ -182,8 +182,12 @@ class GapRefusalSuite extends munit.FunSuite, CsvFixtures:
     mutate("ac-dc-co2", "global_constraints.csv", setColumn(_, "sense", "<"))
   }
 
-  // Whole features, refused as networks rather than as attributes.
-  refuses("committable units", "committable")(network("unit-commitment"))
+  // Committable units were refused here as a whole feature, and are built now: unit
+  // commitment on a network (`Committables`, `network-commitment`). What stays refused is a
+  // committable link, whose status would scale a branch flow.
+  refuses("a committable link", "committable Link") {
+    mutate("ac-dc-dispatch", "links.csv", setColumn(_, "committable", "True"))
+  }
 
   // `multi-investment periods` was here as one blanket refusal. `Lopf` models
   // multi-period dispatch now, so the case is gone and what replaces it is the

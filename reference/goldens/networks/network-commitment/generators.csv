@@ -1,0 +1,4 @@
+name,bus,control,p_nom,p_min_pu,carrier,marginal_cost,committable,start_up_cost,shut_down_cost,min_up_time,min_down_time,up_time_before
+coalA,A,Slack,250.0,0.4,coal,15.0,True,800.0,200.0,3,2,1
+gasC,C,PQ,150.0,0.3,gas,0.0,True,300.0,0.0,2,2,0
+peakB,B,PQ,200.0,0.0,gas,90.0,False,0.0,0.0,0,0,1

@@ -318,6 +318,12 @@ object Lopf:
         declare(table.spec.name, id, t, Double.NegativeInfinity, Double.PositiveInfinity, cost): Unit
       else declare(table.spec.name, id, t, lo, hi, cost): Unit
 
+    // Committable generators: unit commitment on the network (see [[Committables]]). Their
+    // dispatch column is bounded by `[0, hi]` and the rest by rows against the status;
+    // `Commitment.reject` has already refused what is still a different formulation.
+    val committed = generators.flatMap(g => Committables.units(g).map(u => (g, u)))
+    val committedBounds = mutable.Map.empty[(String, Int), (Double, Double)]
+
     snapshots.foreach { t =>
       // The objective weighting scales this snapshot's cost. It is not
       // decoration: a representative-period study expresses itself entirely
@@ -345,6 +351,19 @@ object Lopf:
             val (lo, hi) =
               activeBounds(g, id, t, Double.NegativeInfinity, Double.PositiveInfinity)
             declare(g.spec.name, id, t, lo, hi, cost): Unit
+          else if Committables.isCommittable(g, id) then
+            // Limits that are coefficients on the status, so they have to be finite (#186). A
+            // `p_min_pu` above `p_max_pu` is not refused here: the rows force the unit off.
+            val pNom = g.float("p_nom", id)
+            val lo   = pNom * g.valueAt("p_min_pu", id, t)
+            val hi   = pNom * g.valueAt("p_max_pu", id, t)
+            if !(lo.isFinite && hi.isFinite) then
+              throw new UnsupportedNetwork(
+                s"committable generator '$id' has limits $lo and $hi at snapshot " +
+                  s"${network.snapshots(t)}; a commitment row multiplies them by the unit's " +
+                  "status, and they have to be finite")
+            committedBounds((id, t)) = (lo, hi)
+            declare(g.spec.name, id, t, 0.0, math.max(hi, 0.0), cost): Unit
           else
             val pNom     = g.float("p_nom", id)
             val (lo, hi) = activeBounds(g, id, t, pNom * g.valueAt("p_min_pu", id, t),
@@ -470,6 +489,11 @@ object Lopf:
           declare(Stores.Power, id, t, pLo, pHi,
                   store.valueAt("marginal_cost", id, t) * weight): Unit
         }
+      }
+
+      // Each committable unit's status, start-up and shut-down, the last two at their costs.
+      committed.foreach { (g, unit) =>
+        Committables.declareColumns(g, unit, t, (c, id, s, lo, hi, cost) => declare(c, id, s, lo, hi, cost): Unit)
       }
 
       // Each maintained asset's outage status in [0, 1] and its binary start, a start pinned
@@ -620,6 +644,11 @@ object Lopf:
     // is an equality.
     FixedDispatch.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
+
+    // Commitment: each unit's transitions and the head its history fixes. Equalities.
+    committed.foreach { (g, unit) =>
+      Committables.transitions(g.spec.name, unit, snapshots, (c, id, t) => columns((c, id, t)), builder)
+    }
 
     // Maintenance: the event count and each snapshot's coverage, PyPSA's
     // `define_maintenance_constraints`. Equalities, so here with the others.
@@ -1391,6 +1420,12 @@ object Lopf:
     BusCarrierLimit.constrain(
       network, columns, builder, message => throw new UnsupportedNetwork(message))
 
+    // Commitment: the limits scaled by the status, and the minimum up and down times.
+    committed.foreach { (g, unit) =>
+      Committables.limits(g.spec.name, unit, snapshots, (c, id, t) => columns((c, id, t)),
+                          t => committedBounds((unit.id, t)), builder)
+    }
+
     // A maintained asset's limits, `lo · (1 - α·m) <= p <= hi · (1 - α·m)` with `α` its
     // `maintenance_pu`: PyPSA's fixed-asset rows with the outage term added. Inequalities, so
     // here after the last equality.
@@ -1514,7 +1549,8 @@ object Lopf:
     // there are no two copies to diverge.
     val integers = columns.collect {
       case ((component, _, _), index)
-          if component.endsWith("-n_mod") || component.endsWith(Maintenance.StartSuffix) => index
+          if component.endsWith("-n_mod") || component.endsWith(Maintenance.StartSuffix) ||
+            component.endsWith(Committables.StatusSuffix) => index
     }.toSet
     Model(problem, translation, VariableMap(columns.toMap, balanceRows.toMap, rampRows.toMap), integers)
 
@@ -1784,6 +1820,25 @@ final case class LopfResult(
       storage(Storage.Dispatch, entity, snapshot) - storage(Storage.Store, entity, snapshot)
     else if component == "Store" then storage(Stores.Power, entity, snapshot)
     else solution.primal(model.map.column(component, entity, snapshot))
+
+  /** Whether a committable generator is on, PyPSA's `status`. `true` for one that is not
+    * committable, which has no status and is always available.
+    */
+  def committed(generator: String, snapshot: Int): Boolean =
+    model.map.columns.get((Committables.statusKey("Generator"), generator, snapshot))
+      .forall(solution.primal(_) > 0.5)
+
+  /** A committable generator's start-up at a snapshot, PyPSA's `start_up`: 1 where it starts.
+    * 0 for a generator that is not committable.
+    */
+  def startUp(generator: String, snapshot: Int): Double =
+    model.map.columns.get((Committables.startUpKey("Generator"), generator, snapshot))
+      .fold(0.0)(solution.primal(_))
+
+  /** A committable generator's shut-down at a snapshot, PyPSA's `shut_down`. */
+  def shutDown(generator: String, snapshot: Int): Double =
+    model.map.columns.get((Committables.shutDownKey("Generator"), generator, snapshot))
+      .fold(0.0)(solution.primal(_))
 
   /** A maintainable generator's or link's outage status, PyPSA's `maintenance`: 1 while an
     * outage covers the snapshot. 0 for an asset that is not maintainable.

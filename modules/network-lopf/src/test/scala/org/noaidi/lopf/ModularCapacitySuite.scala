@@ -93,6 +93,26 @@ class ModularCapacitySuite extends munit.FunSuite, CsvFixtures:
     assertEqualsDouble(result.objective, 16495.0, 1e-3)
   }
 
+  test("a larger modular network reaches PyPSA's optimum at 1e-6") {
+    assume(available, "goldens missing")
+    // `ac-dc-meshed` with every generator in 100 MW modules: 457 rows, 6 integers. Before Prima
+    // 0.7.1 branch-and-bound gave up nodes on it and missed the optimum (oluies/prima#104); at
+    // 1e-9 it ran for minutes. PyPSA with HiGHS: -3,433,906.84, with wind 4,100 / 1,500 / 1,700
+    // MW and gas 0 / 300 / 700. 1e-6 rather than looser: at 1e-4 the point called optimal breaks
+    // a row by 0.2 MW and HiGHS finds its modules infeasible.
+    val n = mutate("ac-dc-meshed", "generators.csv", text => {
+      val lines = text.linesIterator.toList
+      (lines.head + ",p_nom_mod") :: lines.tail.map(_ + ",100.0") mkString "\n"
+    })
+    val result = Lopf.solve(n, Lopf.defaultParams.copy(epsAbs = 1e-6, epsRel = 1e-6, maxIterations = 200_000))
+    assertEquals(result.status, SolveStatus.Optimal, s"${result.solution}")
+    assertEqualsDouble(result.objective, -3433906.84, 1e-5 * 3433906.84, s"${result.solution}")
+    Seq("Manchester Wind" -> 4100.0, "Norway Wind" -> 1500.0, "Frankfurt Wind" -> 1700.0,
+        "Manchester Gas" -> 0.0, "Norway Gas" -> 300.0, "Frankfurt Gas" -> 700.0).foreach { (g, mw) =>
+      assertEqualsDouble(result.capacity("Generator", g), mw, 1e-4, g)
+    }
+  }
+
   test("a solve naming an LpSolver is refused, since branch-and-bound is Prima's") {
     assume(available, "goldens missing")
     val failure = intercept[Lopf.UnsupportedNetwork](

@@ -74,6 +74,29 @@ pessimistic: on a quieter machine the same iteration counts took 172 s and 65 s
 HiGHS's objective, 1.2e-5 against 1.0e-4 relative at 1e-4. The whole test suite runs about
 40% faster on it.
 
+#### Against PyPSA with HiGHS, over longer horizons
+
+The same network end to end on both sides: read, build and solve, with scigrid-de's day tiled
+to a week and to four weeks in PyPSA and exported, so both read identical CSVs. PyPSA 1.4.0
+with HiGHS 1.16.1, against noaidi on Prima 0.7.1 with Halpern at 1e-4. Median of four
+interleaved runs, load average 4-9, Python's 2-4 s for importing PyPSA left out.
+
+| horizon (columns) | HiGHS interior point | HiGHS simplex | Prima, one thread | Prima, `ParallelKernels(4)` |
+|---|---:|---:|---:|---:|
+| 1 day (60,552) | 2.7 s | 3.5 s | 5.5 s | **2.1 s** |
+| 1 week (423,864) | 23.9 s | 67.9 s | 39.2 s | **21.4 s** |
+| 4 weeks (~1.7 M) | 228.9 s | -- | **163.5 s** | **79.7 s** |
+
+Prima's iterations barely move with the horizon, so its time grows about linearly (5.3, 38.5,
+160 s on one thread), where the interior point grows about ten-fold per fourfold size (1.6,
+22, 222 s). So the one-thread curves cross between one week and four, and with four threads
+around a week. noaidi's model build is also faster, 3.2 s against 6.1 s at four weeks, but the
+solve dominates.
+
+What the table does not say: HiGHS's answers are exact, and Prima's stop at 1e-4, 6e-6 to
+1.2e-5 from HiGHS's objective. At 1e-6 Prima takes about thirteen times the iterations, which
+puts HiGHS ahead again at these sizes. And a tiled day is a size test, not a realistic month.
+
 Against Netlib — the first oracle here independent of ojAlgo — 16 of 19 feasible
 instances solve to optimality, agreeing with the published optima to 2.2e-08 or
 better, and **none of the 29 infeasible instances is reported optimal**.
